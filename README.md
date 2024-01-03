@@ -9,3 +9,23 @@ Create a web game inspired by scribble.io. In the game, players compete by guess
 | Tomáš Štucka      | 514484 |
 | Dominik Borbuliak | 514127 |
 | Adam Krídl        | 492892 |
+
+## Project Setup
+
+### Rust Toolchain
+`rustup toolchain install nightly`
+
+`rustup default nightly`
+
+`rustup target add wasm32-unknown-unknown`
+
+`cargo install trunk`
+
+
+### Tailwind
+`npm install -D tailwindcss`
+
+### Run
+To run the app and build the CSS simultaneously, you have to edit the **Trunk.toml** command based on your CLI.
+
+`trunk serve --open`
