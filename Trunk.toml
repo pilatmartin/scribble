@@ -1,5 +1,8 @@
 [[hooks]]
 stage = "pre_build"
-# command = "sh"
-command = "powershell" 
-command_arguments = ["-c", "npx tailwindcss -i style/input.css -o style/output.css"]
+command = "sh"
+# command = "powershell" 
+command_arguments = [
+    "-c",
+    "npx tailwindcss -i style/input.css -o style/output.css",
+]
