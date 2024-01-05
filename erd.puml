@@ -1,0 +1,16 @@
+@startuml pv281_scribble
+
+hide circle
+skinparam Linetype polyline
+skinparam Nodesep 75
+skinparam Ranksep 75
+
+entity RoomCode {
+    * id: <<uuid>>
+    ---
+    * room_code: number
+    * ip_address: text
+}
+
+
+@enduml
