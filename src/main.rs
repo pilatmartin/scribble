@@ -1,5 +1,10 @@
+mod app;
+mod components;
+mod pages;
+
+use app::App;
 use leptos::*;
 
 fn main() {
-    mount_to_body(|| view! { <p class="text-lg text-green-500">"Hello, Scribble!"</p> })
+    mount_to_body(|| view! { <App /> })
 }
