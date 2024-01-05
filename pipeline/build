@@ -1,0 +1,28 @@
+#!/bin/bash
+
+function print_and_exit () {
+    echo ""
+    echo "Build failed. More information above."
+    exit 1
+}
+
+echo "Running build stage."
+echo "Installing Rust."
+
+# fetches rust install script, runs it, and skips the "(Y/n)" questions 
+curl -sSf https://sh.rustup.rs | sh -s -- -y || print_and_exit
+export PATH="$HOME/.cargo/bin:$PATH"
+
+echo "Installing dependencies."
+
+rustup toolchain install nightly || print_and_exit
+rustup default nightly || print_and_exit
+rustup target add wasm32-unknown-unknown || print_and_exit
+cargo install trunk || print_and_exit
+npm install || print_and_exit
+
+echo "Building application."
+
+trunk build --verbose --release || print_and_exit
+
+echo "Build was successful."
