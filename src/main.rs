@@ -3,9 +3,15 @@
 async fn main() -> std::io::Result<()> {
     use actix_files::Files;
     use actix_web::*;
+    use dotenv::dotenv;
     use leptos::*;
     use leptos_actix::{generate_route_list, LeptosRoutes};
     use pv281_scribble::app::*;
+    use pv281_scribble::common::{DbCreate, DbPoolHandler, DbRepository, PoolHandler};
+    use pv281_scribble::models::RoomCodeCreate;
+    use pv281_scribble::repositories::RoomCodeRepository;
+    use sqlx::postgres::PgPoolOptions;
+    use std::{env, sync::Arc};
 
     let conf = get_configuration(None).await.unwrap();
     let addr = conf.leptos_options.site_addr;
@@ -13,6 +19,25 @@ async fn main() -> std::io::Result<()> {
     let routes = generate_route_list(App);
     println!("listening on http://{}", &addr);
 
+    dotenv().ok();
+
+    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL not found in .env");
+
+    let arc_pool = Arc::new(
+        PgPoolOptions::new()
+            .max_connections(1)
+            .connect(&database_url)
+            .await
+            .expect("Could not create database pool"),
+    );
+
+    let mut room_code_repository: RoomCodeRepository =
+        RoomCodeRepository::new(PoolHandler::new(arc_pool));
+    /*let test = room_code_repository
+        .create(&RoomCodeCreate::new("127.127.125.151"))
+        .await;
+    dbg!(test);
+    */
     HttpServer::new(move || {
         let leptos_options = &conf.leptos_options;
         let site_root = &leptos_options.site_root;
