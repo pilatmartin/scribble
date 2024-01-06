@@ -29,7 +29,4 @@ Create a web game inspired by scribble.io. In the game, players compete by guess
 
 ### Run
 
-To run the app and build the CSS simultaneously, you have to edit the **Trunk.toml** command based on your CLI.
-If met with **Access is denied error** on Windows, add exclusion to windows defender as mentioned in [this link](https://github.com/rust-lang/cargo/issues/11544#issuecomment-1491691403).
-
-`trunk serve --open`
+`cargo leptos watch`
