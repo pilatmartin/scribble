@@ -10,6 +10,7 @@ async fn main() -> std::io::Result<()> {
     use pv281_scribble::common::{DbCreate, DbPoolHandler, DbRepository, PoolHandler};
     use pv281_scribble::models::RoomCodeCreate;
     use pv281_scribble::repositories::RoomCodeRepository;
+    use pv281_scribble::handlers;
     use sqlx::postgres::PgPoolOptions;
     use std::{env, sync::Arc};
 
@@ -43,7 +44,6 @@ async fn main() -> std::io::Result<()> {
         let site_root = &leptos_options.site_root;
 
         App::new()
-            .route("/api/{tail:.*}", leptos_actix::handle_server_fns())
             // serve JS/WASM/CSS from `pkg`
             .service(Files::new("/pkg", format!("{site_root}/pkg")))
             // serve other assets from the `assets` directory
@@ -52,6 +52,8 @@ async fn main() -> std::io::Result<()> {
             .service(favicon)
             .leptos_routes(leptos_options.to_owned(), routes.to_owned(), App)
             .app_data(web::Data::new(leptos_options.to_owned()))
+            .app_data(web::Data::new(room_code_repository.clone()))
+            .service(web::scope("/api").service(handlers::room_code::create))
         //.wrap(middleware::Compress::default())
     })
     .bind(&addr)?

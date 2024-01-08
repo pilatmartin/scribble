@@ -1,5 +1,4 @@
 use cfg_if::cfg_if;
-use leptos::server;
 
 cfg_if! {
 if #[cfg(feature = "ssr")] {
@@ -18,6 +17,7 @@ if #[cfg(feature = "ssr")] {
         models::{RoomCode, RoomCodeCreate, RoomCodeDelete, RoomCodeGetByCode},
     };
 
+    #[derive(Clone)]
     pub struct RoomCodeRepository {
         pool_handler: PoolHandler,
     }
@@ -85,7 +85,7 @@ if #[cfg(feature = "ssr")] {
     #[async_trait]
     impl DbCreate<RoomCodeCreate, RoomCode> for RoomCodeRepository {
         /// Create a new user with the specified data
-        async fn create(&mut self, data: &RoomCodeCreate) -> DbResultSingle<RoomCode> {
+        async fn create(&self, data: &RoomCodeCreate) -> DbResultSingle<RoomCode> {
             let mut tx = self.pool_handler.pool.begin().await?;
 
             let room_code = Self::generate_new_room_code(&mut tx).await?;

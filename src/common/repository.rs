@@ -22,7 +22,7 @@ if #[cfg(feature = "ssr")] {
         /// - `Ok(Data)` on success (the provided structure which represents
         ///                          data coming from the database)
         /// - `sqlx::Error(_)` on any failure (SQL, DB constraints, connection, etc.)
-        async fn create(&mut self, data: &Create) -> DbResultSingle<Data>;
+        async fn create(&self, data: &Create) -> DbResultSingle<Data>;
     }
 
     #[async_trait]

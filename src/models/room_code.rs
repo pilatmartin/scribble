@@ -1,11 +1,12 @@
 use cfg_if::cfg_if;
+use serde::{Deserialize, Serialize};
 
 cfg_if! {
 if #[cfg(feature = "ssr")] {
 
 use uuid::Uuid;
 
-#[derive(sqlx::FromRow, Debug, Clone, PartialEq, Eq)]
+#[derive(sqlx::FromRow, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RoomCode {
     pub id: Uuid,
     pub room_code: i16,
