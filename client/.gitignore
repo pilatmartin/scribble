@@ -7,3 +7,6 @@
 
 # Tailwind
 node_modules/
+
+# To avoid rewriting the changes for CLI to run command
+Trunk.toml
