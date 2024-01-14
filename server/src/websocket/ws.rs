@@ -1,36 +1,36 @@
 use crate::websocket::lobby::Lobby;
 use crate::websocket::messages::{ClientActorMessage, Connect, Disconnect, WsMessage};
-use actix::{fut, ActorContext, ActorFuture, ContextFutureSpawner, WrapFuture};
+use actix::dev::ContextFutureSpawner;
+use actix::{fut, ActorContext, ActorFuture, WrapFuture};
 use actix::{Actor, Addr, Running, StreamHandler};
 use actix::{AsyncContext, Handler};
 use actix_web_actors::ws;
 use actix_web_actors::ws::Message::Text;
 use std::time::{Duration, Instant};
-use uuid::Uuid;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 
-pub struct WsConn {
-    room: Uuid,
+pub struct WsConnection {
+    room: i16,
     lobby_addr: Addr<Lobby>,
-    hb: Instant,
-    id: Uuid,
+    heartbeat: Instant,
+    id: i16,
 }
 
-impl WsConn {
-    pub fn new(room: Uuid, lobby: Addr<Lobby>) -> WsConn {
-        WsConn {
-            id: Uuid::new_v4(),
+impl WsConnection {
+    pub fn new(room: i16, lobby: Addr<Lobby>) -> WsConnection {
+        WsConnection {
+            id: rand::random(), // TODO
             room,
-            hb: Instant::now(),
+            heartbeat: Instant::now(),
             lobby_addr: lobby,
         }
     }
 
-    fn hb(&self, ctx: &mut ws::WebsocketContext<Self>) {
+    fn heartbeat(&self, ctx: &mut ws::WebsocketContext<Self>) {
         ctx.run_interval(HEARTBEAT_INTERVAL, |act, ctx| {
-            if Instant::now().duration_since(act.hb) > CLIENT_TIMEOUT {
+            if Instant::now().duration_since(act.heartbeat) > CLIENT_TIMEOUT {
                 println!("Disconnecting, failed heartbeat");
                 ctx.stop();
                 return;
@@ -41,11 +41,11 @@ impl WsConn {
     }
 }
 
-impl Actor for WsConn {
+impl Actor for WsConnection {
     type Context = ws::WebsocketContext<Self>;
 
     fn started(&mut self, ctx: &mut Self::Context) {
-        self.hb(ctx);
+        self.heartbeat(ctx);
 
         let addr = ctx.address();
         self.lobby_addr
@@ -74,15 +74,15 @@ impl Actor for WsConn {
     }
 }
 
-impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WsConn {
+impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WsConnection {
     fn handle(&mut self, msg: Result<ws::Message, ws::ProtocolError>, ctx: &mut Self::Context) {
         match msg {
             Ok(ws::Message::Ping(msg)) => {
-                self.hb = Instant::now();
+                self.heartbeat = Instant::now();
                 ctx.pong(&msg);
             }
             Ok(ws::Message::Pong(_)) => {
-                self.hb = Instant::now();
+                self.heartbeat = Instant::now();
             }
             Ok(ws::Message::Binary(bin)) => ctx.binary(bin),
             Ok(ws::Message::Close(reason)) => {
@@ -101,7 +101,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WsConn {
     }
 }
 
-impl Handler<WsMessage> for WsConn {
+impl Handler<WsMessage> for WsConnection {
     type Result = ();
 
     fn handle(&mut self, msg: WsMessage, ctx: &mut Self::Context) {
