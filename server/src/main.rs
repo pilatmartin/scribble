@@ -2,7 +2,7 @@ mod websocket;
 use actix::Actor;
 use actix_web::{App, HttpServer};
 use websocket::lobby::Lobby;
-use websocket::start_connection::create_lobby as create_lobby_route;
+use websocket::start_connection::create_room as create_room_route;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -14,7 +14,7 @@ async fn main() -> std::io::Result<()> {
 
     HttpServer::new(move || {
         App::new()
-            .service(create_lobby_route) //register our route. rename with "as" import or naming conflict
+            .service(create_room_route) //register our route. rename with "as" import or naming conflict
             .data(chat_server.clone()) //register the lobby
     })
     .bind(server_addr)?

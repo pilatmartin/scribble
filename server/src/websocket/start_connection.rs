@@ -5,7 +5,7 @@ use actix_web::{get, web::Data,  web::Payload, Error, HttpRequest, HttpResponse}
 use actix_web_actors::ws;
 
 #[get("/room/create/")]
-pub async fn create_lobby(
+pub async fn create_room(
     req: HttpRequest,
     stream: Payload,
     srv: Data<Addr<Lobby>>,
