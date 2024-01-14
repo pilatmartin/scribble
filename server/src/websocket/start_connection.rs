@@ -1,18 +1,16 @@
 use crate::websocket::lobby::Lobby;
-use crate::websocket::ws::WsConn;
+use crate::websocket::ws::WsConnection;
 use actix::Addr;
-use actix_web::{get, web::Data, web::Path, web::Payload, Error, HttpRequest, HttpResponse};
+use actix_web::{get, web::Data,  web::Payload, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
-use uuid::Uuid;
 
-#[get("/{group_id}")]
-pub async fn start_connection(
+#[get("/room/create/")]
+pub async fn create_room(
     req: HttpRequest,
     stream: Payload,
-    Path(group_id): Path<Uuid>,
     srv: Data<Addr<Lobby>>,
 ) -> Result<HttpResponse, Error> {
-    let ws = WsConn::new(group_id, srv.get_ref().clone());
+    let ws = WsConnection::new(-1, srv.get_ref().clone());
 
     let resp = ws::start(ws, &req, stream)?;
     Ok(resp)
