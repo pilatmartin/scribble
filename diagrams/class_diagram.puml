@@ -1,0 +1,70 @@
+@startuml
+
+struct Room {
+  -players: List<Player>
+  +game: Option<Game>
+  +new() -> Room
+  +get_players(): List<Player>
+  +add_player(client_id: Uuid, display_name: String)
+}
+
+struct Game {
+  +players: List<Player>
+  +scoreboard: Scoreboard
+  +rounds: List<Round>
+  +chat: Chat
+}
+
+struct Round {
+  +started_at: DateTime
+  +drawer: Player
+  +guessers: List<Player>
+  +generate_words() -> List<String>
+}
+
+struct Scoreboard {
+  -scoreboard: List<ScoreboardRecord>
+  +leaderboard() -> List<ScoreboardRecord> // sorted
+  +points_of(player: Player) -> int
+}
+
+struct ScoreboardRecord {
+  +player: Player
+  +points: int
+}
+
+Scoreboard --- ScoreboardRecord : use
+
+struct Chat {
+  +messages: List<ChatMessage>
+}
+
+struct ChatMessage {
+  +player: Player
+  +message: String
+  +sent_at: DateTime
+}
+
+struct Player {
+  +id: Uuid
+  +display_name: String
+  +role: Option<PlayerRole>
+}
+
+enum PlayerRole {
+  DRAWER
+  GUESSER
+}
+
+Room o-- "0..1" Game
+
+Game o-- "*" Player
+Game *-- "1" Scoreboard
+Game o-- "*" Round
+Game *-- "1" Chat
+
+Player o-- "0..1" PlayerRole
+
+Chat o-- "*" ChatMessage
+
+@enduml
