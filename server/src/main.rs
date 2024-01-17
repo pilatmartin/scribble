@@ -1,23 +1,21 @@
-mod websocket;
 use actix::Actor;
 use actix_web::{App, HttpServer};
-use websocket::lobby::Lobby;
-use websocket::start_connection::create_room as create_room_route;
+use websocket::handlers::create_game as create_room_route;
+use websocket::server::Server;
+
+mod constants;
+mod websocket;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     let server_addr = "127.0.0.1:8000";
 
-    let chat_server = Lobby::default().start(); //create and spin up a lobby
+    let server = Server::default().start();
 
     println!("Listening on: {}", server_addr);
 
-    HttpServer::new(move || {
-        App::new()
-            .service(create_room_route) //register our route. rename with "as" import or naming conflict
-            .data(chat_server.clone()) //register the lobby
-    })
-    .bind(server_addr)?
-    .run()
-    .await
+    HttpServer::new(move || App::new().service(create_room_route).data(server.clone()))
+        .bind(server_addr)?
+        .run()
+        .await
 }
