@@ -2,18 +2,18 @@ use std::{cell::RefCell, rc::Rc};
 
 use leptos::*;
 
-use crate::websocket::ws::WS;
+use crate::websocket::web_socket_connection::WebSocketConnection;
 
 #[component]
 pub fn HomeForm() -> impl IntoView {
-    let create_new_room = move |_| {
-        let ws = Rc::new(RefCell::new(Some(WS::new(None))));
+    let create_new_game = move |_| {
+        let ws = Rc::new(RefCell::new(Some(WebSocketConnection::new(None))));
         provide_context(ws);
     };
 
-    let join_room = move |_| {
+    let join_game = move |_| {
         // HANDLE JOINING EXISTING ROOM
-        logging::log!("Joining Room Kapp.");
+        logging::log!("Joining Game Kapp.");
     };
 
     view! {
@@ -27,23 +27,23 @@ pub fn HomeForm() -> impl IntoView {
                     />
                     <input
                         type="text"
-                        placeholder="Game PIN"
+                        placeholder="Game code"
                         class="w-full max-w-xs input input-bordered"
                     />
                     <button
                         type="button"
                         class="text-lg btn btn-primary btn-wide"
-                        on:click=join_room
+                        on:click=join_game
                     >
-                        Join Room
+                        Join game
                     </button>
                 </form>
                 <button
                     type="button"
                     class="text-lg btn btn-secondary btn-wide"
-                    on:click=create_new_room
+                    on:click=create_new_game
                 >
-                    Create new room
+                    Create new game
                 </button>
             </div>
         </div>

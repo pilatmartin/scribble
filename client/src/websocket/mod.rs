@@ -1,1 +1,1 @@
-pub mod ws;
+pub mod web_socket_connection;

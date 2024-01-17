@@ -1,4 +1,5 @@
-pub mod lobby;
+pub mod handlers;
 pub mod messages;
-pub mod start_connection;
-pub mod ws;
+pub mod models;
+pub mod server;
+pub mod web_socket_connection;
