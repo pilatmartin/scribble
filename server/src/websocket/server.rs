@@ -1,11 +1,12 @@
 use crate::{
     constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN},
-    websocket::messages::{ClientActorMessage, Connect, Disconnect, WsMessage},
+    websocket::messages::{ClientActorMessage, Connect, Disconnect},
 };
-use actix::prelude::{Actor, Context, Handler, Recipient};
+use actix::prelude::{Actor, Context, Handler};
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use uuid::Uuid;
 
 use super::models::{game::Game, player::Player};
 
@@ -15,8 +16,20 @@ pub struct Server {
 }
 
 impl Server {
-    fn send_message(&self, message: &str, recipient_player_mailbox: Recipient<WsMessage>) {
-        let _ = recipient_player_mailbox.do_send(WsMessage(message.to_owned()));
+    fn send_message_to_all_in_game(&self, message: &str, game_code: u16) {
+        let Some(game) = self.game_by_code(game_code) else {
+            todo!()
+            // TODO: Handle non-existent game error
+        };
+        game.send_message_to_all(message);
+    }
+
+    fn send_message_to_all_in_game_but(&self, message: &str, game_code: u16, player_id: &Uuid) {
+        let Some(game) = self.game_by_code(game_code) else {
+            todo!()
+            // TODO: Handle non-existent game error
+        };
+        game.send_message_to_all_but(message, player_id);
     }
 
     fn generate_game_code(&self) -> Option<u16> {
@@ -35,6 +48,10 @@ impl Server {
 
         Some(generated_room_code)
     }
+
+    fn game_by_code(&self, game_code: u16) -> Option<&Game> {
+        self.games.get(&game_code)
+    }
 }
 
 impl Actor for Server {
@@ -45,18 +62,11 @@ impl Handler<Disconnect> for Server {
     type Result = ();
 
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
-        self.games
-            .get(&msg.game_code)
-            .unwrap()
-            .players
-            .iter()
-            .filter(|player| player.id != msg.player_id)
-            .for_each(|player| {
-                self.send_message(
-                    &format!("Player {} disconnected.", &msg.player_id),
-                    player.mailbox.clone(),
-                )
-            });
+        self.send_message_to_all_in_game_but(
+            &format!("Player {} disconnected.", &msg.player_id),
+            msg.game_code,
+            &msg.player_id,
+        );
 
         if let Some(game) = self.games.get_mut(&msg.game_code) {
             if game.players.len() > 1 {
@@ -77,10 +87,7 @@ impl Handler<Connect> for Server {
             if let Some(game_code) = self.generate_game_code() {
                 msg.game_code = game_code;
             } else {
-                self.send_message(
-                    "Unable to generate game code :(",
-                    msg.player_mailbox.clone(),
-                );
+                Player::send_message("Unable to generate game code :(", &msg.player_mailbox);
             }
         } else {
             // TODO: handle joining non-existent room
@@ -98,22 +105,15 @@ impl Handler<Connect> for Server {
             .players
             .insert(new_player);
 
-        self.games
-            .get(&msg.game_code)
-            .unwrap()
-            .players
-            .iter()
-            .filter(|player| player.id != msg.player_id)
-            .for_each(|player| {
-                self.send_message(
-                    &format!("Player {} just joined!", msg.player_id),
-                    player.mailbox.clone(),
-                )
-            });
+        self.send_message_to_all_in_game_but(
+            &format!("Player {} just joined!", msg.player_id),
+            msg.game_code,
+            &msg.player_id,
+        );
 
-        self.send_message(
+        Player::send_message(
             &format!("your id is {} in room {}", msg.player_id, msg.game_code),
-            msg.player_mailbox,
+            &msg.player_mailbox,
         );
     }
 }
@@ -127,16 +127,6 @@ impl Handler<ClientActorMessage> for Server {
             &msg.msg, &msg.game_code, msg.player_id
         );
 
-        self.games
-            .get(&msg.game_code)
-            .unwrap()
-            .players
-            .iter()
-            .for_each(|player| {
-                self.send_message(
-                    format!("From server: {}", &msg.msg).as_str(),
-                    player.mailbox.clone(),
-                )
-            });
+        self.send_message_to_all_in_game(&format!("From server: {}", &msg.msg), msg.game_code);
     }
 }
