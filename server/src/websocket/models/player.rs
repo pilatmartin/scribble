@@ -18,4 +18,8 @@ impl Player {
             mailbox,
         }
     }
+
+    pub fn send_message(message: &str, recipient_player_mailbox: &Recipient<WsMessage>) {
+        let _ = recipient_player_mailbox.do_send(WsMessage(message.to_owned()));
+    }
 }
