@@ -5,7 +5,7 @@ use actix_web::web::Path;
 use actix_web::{get, web::Data, web::Payload, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 
-#[get("/game/create/")]
+#[get("/game/create")]
 pub async fn create_game(
     req: HttpRequest,
     stream: Payload,
