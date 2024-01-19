@@ -35,3 +35,10 @@ impl Game {
             });
     }
 }
+
+#[derive(Eq, PartialEq)]
+pub enum GameState {
+    BeingCreated,
+    Existing,
+    NonExisting,
+}

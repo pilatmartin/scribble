@@ -1,3 +1,4 @@
+use crate::websocket::models::game::GameState;
 use crate::{
     constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN},
     websocket::messages::{ClientActorMessage, Connect, Disconnect},
@@ -52,6 +53,16 @@ impl Server {
     fn game_by_code(&self, game_code: u16) -> Option<&Game> {
         self.games.get(&game_code)
     }
+
+    fn game_state(&self, game_code: u16) -> GameState {
+        if game_code == DEFAULT_GAME_CODE {
+            GameState::BeingCreated
+        } else if self.games.get(&game_code).is_some() {
+            GameState::Existing
+        } else {
+            GameState::NonExisting
+        }
+    }
 }
 
 impl Actor for Server {
@@ -83,13 +94,15 @@ impl Handler<Connect> for Server {
     type Result = ();
 
     fn handle(&mut self, mut msg: Connect, _: &mut Context<Self>) -> Self::Result {
-        if msg.game_code == DEFAULT_GAME_CODE {
+        let game_state = self.game_state(msg.game_code);
+        if game_state == GameState::BeingCreated {
             if let Some(game_code) = self.generate_game_code() {
                 msg.game_code = game_code;
             } else {
                 Player::send_message("Unable to generate game code :(", &msg.player_mailbox);
             }
-        } else {
+        } else if game_state == GameState::NonExisting {
+            todo!()
             // TODO: handle joining non-existent room
         }
 
