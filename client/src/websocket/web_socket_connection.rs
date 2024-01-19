@@ -17,7 +17,7 @@ impl WebSocketConnection {
         let url = if let Some(game_code) = game_code {
             format!("ws://127.0.0.1:8000/game/join/{}", game_code)
         } else {
-            "ws://127.0.0.1:8000/game/create/".to_string()
+            "ws://127.0.0.1:8000/game/create".to_string()
         };
 
         let (writer, mut reader) = WebSocket::open(&url).unwrap().split();
