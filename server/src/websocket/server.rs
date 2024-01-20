@@ -100,7 +100,7 @@ impl Handler<Disconnect> for Server {
 }
 
 impl Handler<Connect> for Server {
-    type Result = ();
+    type Result = u16;
 
     fn handle(&mut self, mut msg: Connect, _: &mut Context<Self>) -> Self::Result {
         let game_state = self.game_state(msg.game_code);
@@ -146,6 +146,7 @@ impl Handler<Connect> for Server {
             }),
             &msg.player_mailbox,
         );
+        msg.game_code
     }
 }
 
