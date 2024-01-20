@@ -2,8 +2,8 @@ use std::collections::HashSet;
 
 use uuid::Uuid;
 
+use super::messages::ServerToPlayerMessage;
 use super::player::Player;
-use super::server_to_player_messages::ServerToPlayerMessage;
 
 #[derive(Default, Debug)]
 pub struct Game {

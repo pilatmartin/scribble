@@ -2,7 +2,7 @@ use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local};
 use reqwasm::websocket::{futures::WebSocket, Message};
 
-use crate::models::{server_to_player_messages::ServerMessage, player_to_server_messages::PlayerMessage};
+use crate::models::{messages::ServerMessage, messages::PlayerMessage};
 
 pub struct WebSocketConnection {
     pub writer: SplitSink<WebSocket, Message>,

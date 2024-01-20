@@ -646,6 +646,7 @@ dependencies = [
 name = "client"
 version = "0.1.0"
 dependencies = [
+ "common",
  "console_error_panic_hook",
  "console_log",
  "futures",
@@ -669,6 +670,10 @@ checksum = "186dce98367766de751c42c4f03970fc60fc012296e706ccbb9d5df9b6c1e271"
 [[package]]
 name = "common"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "config"
@@ -2491,6 +2496,7 @@ dependencies = [
  "actix",
  "actix-web",
  "actix-web-actors",
+ "common",
  "rand 0.8.5",
  "serde",
  "serde_json",

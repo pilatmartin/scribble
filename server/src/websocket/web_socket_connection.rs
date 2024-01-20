@@ -12,7 +12,7 @@ use uuid::Uuid;
 use super::models::connection_to_server_messages::{
     Connect, Disconnect, PlayerToServerMessageWrapper,
 };
-use super::models::server_to_player_messages::ServerToPlayerMessage;
+use super::models::messages::ServerToPlayerMessage;
 
 pub struct WebSocketConnection {
     player_id: Uuid,
