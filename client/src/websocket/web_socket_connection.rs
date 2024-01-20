@@ -10,16 +10,16 @@ pub struct WebSocketConnection {
 
 impl Default for WebSocketConnection {
     fn default() -> Self {
-        WebSocketConnection::new(None)
+        WebSocketConnection::new(None, String::new())
     }
 }
 
 impl WebSocketConnection {
-    pub fn new(game_code: Option<String>) -> WebSocketConnection {
+    pub fn new(game_code: Option<String>, username: String) -> WebSocketConnection {
         let url = if let Some(game_code) = game_code {
-            format!("ws://127.0.0.1:8000/game/join/{}", game_code)
+            format!("ws://127.0.0.1:8000/game/join/?username={}&game_code={}", username, game_code)
         } else {
-            "ws://127.0.0.1:8000/game/create".to_string()
+            format!("ws://127.0.0.1:8000/game/create?username={}", username)
         };
 
         let (writer, mut reader) = WebSocket::open(&url).unwrap().split();

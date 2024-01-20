@@ -10,10 +10,10 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn new(id: Uuid, mailbox: Recipient<ServerToPlayerMessage>) -> Self {
+    pub fn new(id: Uuid, mailbox: Recipient<ServerToPlayerMessage>, username: String) -> Self {
         Self {
             id,
-            username: id.to_string(), // Username is not known when creating new player
+            username,
             mailbox,
         }
     }
