@@ -5,7 +5,7 @@ use super::player_to_server_messages::PlayerToServerMessage;
 use super::server_to_player_messages::ServerToPlayerMessage;
 
 #[derive(Message)]
-#[rtype(result = "()")]
+#[rtype(result = "u16")]
 pub struct Connect {
     pub player_id: Uuid,
     pub player_mailbox: Recipient<ServerToPlayerMessage>,

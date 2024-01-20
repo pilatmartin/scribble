@@ -58,9 +58,9 @@ impl Actor for WebSocketConnection {
                 game_code: self.game_code,
             })
             .into_actor(self)
-            .then(|res, _, ctx| {
+            .then(|res, connection, ctx| {
                 match res {
-                    Ok(_res) => (),
+                    Ok(game_code) => connection.game_code = game_code,
                     _ => ctx.stop(),
                 }
                 fut::ready(())
