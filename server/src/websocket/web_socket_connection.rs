@@ -16,18 +16,20 @@ use super::models::messages::ServerToPlayerMessage;
 
 pub struct WebSocketConnection {
     player_id: Uuid,
+    username: String,
     game_code: u16,
     server_addr: Addr<Server>,
     heartbeat: Instant,
 }
 
 impl WebSocketConnection {
-    pub fn new(game_code: u16, server_addr: Addr<Server>) -> WebSocketConnection {
+    pub fn new(game_code: u16, server_addr: Addr<Server>, username: String) -> WebSocketConnection {
         WebSocketConnection {
             player_id: Uuid::new_v4(),
             game_code,
             server_addr,
             heartbeat: Instant::now(),
+            username,
         }
     }
 
@@ -56,6 +58,7 @@ impl Actor for WebSocketConnection {
                 player_id: self.player_id,
                 player_mailbox: addr.recipient(),
                 game_code: self.game_code,
+                username: self.username.clone(),
             })
             .into_actor(self)
             .then(|res, connection, ctx| {
@@ -72,6 +75,7 @@ impl Actor for WebSocketConnection {
         self.server_addr.do_send(Disconnect {
             player_id: self.player_id,
             game_code: self.game_code,
+            username: self.username.clone(),
         });
         Running::Stop
     }

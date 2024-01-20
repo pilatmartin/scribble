@@ -10,6 +10,7 @@ pub struct Connect {
     pub player_id: Uuid,
     pub player_mailbox: Recipient<ServerToPlayerMessage>,
     pub game_code: u16,
+    pub username: String,
 }
 
 #[derive(Message)]
@@ -17,6 +18,7 @@ pub struct Connect {
 pub struct Disconnect {
     pub player_id: Uuid,
     pub game_code: u16,
+    pub username: String,
 }
 
 #[derive(Message)]

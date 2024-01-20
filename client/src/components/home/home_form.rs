@@ -10,7 +10,10 @@ use common::models::player_to_server_messages::PlayerDebugMessage;
 #[component]
 pub fn HomeForm() -> impl IntoView {
     let create_new_game = move |_| {
-        let ws = Rc::new(RefCell::new(Some(WebSocketConnection::new(None))));
+        let ws = Rc::new(RefCell::new(Some(WebSocketConnection::new(
+            None,
+            String::from("TMP USERNAME"), // TODO: Get username from input field
+        ))));
         provide_context(ws);
     };
 

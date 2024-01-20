@@ -83,7 +83,7 @@ impl Handler<Disconnect> for Server {
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
         self.send_message_to_all_in_game_but(
             &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!("Player {} disconnected.", &msg.player_id),
+                text: format!("Player {} disconnected.", &msg.username),
             }),
             msg.game_code,
             &msg.player_id,
@@ -125,7 +125,11 @@ impl Handler<Connect> for Server {
             e.insert(Game::new(msg.game_code));
         }
 
-        let new_player = Player::new(msg.player_id, msg.player_mailbox.clone());
+        let new_player = Player::new(
+            msg.player_id,
+            msg.player_mailbox.clone(),
+            msg.username.clone(),
+        );
 
         self.games
             .get_mut(&msg.game_code)
@@ -135,7 +139,7 @@ impl Handler<Connect> for Server {
 
         self.send_message_to_all_in_game_but(
             &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!("Player {} just joined!", msg.player_id),
+                text: format!("Player {} just joined!", msg.username.clone()),
             }),
             msg.game_code,
             &msg.player_id,
@@ -143,7 +147,10 @@ impl Handler<Connect> for Server {
 
         Player::send_message(
             &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!("your id is {} in room {}", msg.player_id, msg.game_code),
+                text: format!(
+                    "Your username is {} in room {}",
+                    msg.username, msg.game_code
+                ),
             }),
             &msg.player_mailbox,
         );
