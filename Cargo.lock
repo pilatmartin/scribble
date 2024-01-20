@@ -655,6 +655,8 @@ dependencies = [
  "leptos_router",
  "log",
  "reqwasm",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
 ]
 
@@ -2489,9 +2491,9 @@ dependencies = [
  "actix",
  "actix-web",
  "actix-web-actors",
- "common",
  "rand 0.8.5",
  "serde",
+ "serde_json",
  "uuid 0.8.2",
 ]
 

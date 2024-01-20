@@ -1,15 +1,14 @@
 use actix::prelude::{Message, Recipient};
 use uuid::Uuid;
 
-#[derive(Message)]
-#[rtype(result = "()")]
-pub struct WsMessage(pub String);
+use super::player_to_server_messages::PlayerToServerMessage;
+use super::server_to_player_messages::ServerToPlayerMessage;
 
 #[derive(Message)]
 #[rtype(result = "()")]
 pub struct Connect {
     pub player_id: Uuid,
-    pub player_mailbox: Recipient<WsMessage>,
+    pub player_mailbox: Recipient<ServerToPlayerMessage>,
     pub game_code: u16,
 }
 
@@ -22,8 +21,8 @@ pub struct Disconnect {
 
 #[derive(Message)]
 #[rtype(result = "()")]
-pub struct ClientActorMessage {
+pub struct PlayerToServerMessageWrapper {
     pub player_id: Uuid,
     pub game_code: u16,
-    pub msg: String,
+    pub player_message: PlayerToServerMessage,
 }
