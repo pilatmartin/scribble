@@ -1,14 +1,16 @@
+use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
-use crate::{
-    constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN},
-    websocket::messages::{ClientActorMessage, Connect, Disconnect},
-};
 use actix::prelude::{Actor, Context, Handler};
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
 use uuid::Uuid;
 
+use super::models::connection_to_server_messages::{
+    Connect, Disconnect, PlayerToServerMessageWrapper,
+};
+use super::models::player_to_server_messages::PlayerToServerMessage;
+use super::models::server_to_player_messages::{DebugMessage, ServerToPlayerMessage};
 use super::models::{game::Game, player::Player};
 
 #[derive(Default)]
@@ -17,7 +19,7 @@ pub struct Server {
 }
 
 impl Server {
-    fn send_message_to_all_in_game(&self, message: &str, game_code: u16) {
+    fn send_message_to_all_in_game(&self, message: &ServerToPlayerMessage, game_code: u16) {
         let Some(game) = self.game_by_code(game_code) else {
             todo!()
             // TODO: Handle non-existent game error
@@ -25,7 +27,12 @@ impl Server {
         game.send_message_to_all(message);
     }
 
-    fn send_message_to_all_in_game_but(&self, message: &str, game_code: u16, player_id: &Uuid) {
+    fn send_message_to_all_in_game_but(
+        &self,
+        message: &ServerToPlayerMessage,
+        game_code: u16,
+        player_id: &Uuid,
+    ) {
         let Some(game) = self.game_by_code(game_code) else {
             todo!()
             // TODO: Handle non-existent game error
@@ -74,7 +81,9 @@ impl Handler<Disconnect> for Server {
 
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
         self.send_message_to_all_in_game_but(
-            &format!("Player {} disconnected.", &msg.player_id),
+            &ServerToPlayerMessage::Debug(DebugMessage {
+                text: format!("Player {} disconnected.", &msg.player_id),
+            }),
             msg.game_code,
             &msg.player_id,
         );
@@ -99,7 +108,12 @@ impl Handler<Connect> for Server {
             if let Some(game_code) = self.generate_game_code() {
                 msg.game_code = game_code;
             } else {
-                Player::send_message("Unable to generate game code :(", &msg.player_mailbox);
+                Player::send_message(
+                    &ServerToPlayerMessage::Debug(DebugMessage {
+                        text: "Unable to generate game code :(".to_string(),
+                    }),
+                    &msg.player_mailbox,
+                );
             }
         } else if game_state == GameState::NonExisting {
             todo!()
@@ -119,27 +133,46 @@ impl Handler<Connect> for Server {
             .insert(new_player);
 
         self.send_message_to_all_in_game_but(
-            &format!("Player {} just joined!", msg.player_id),
+            &ServerToPlayerMessage::Debug(DebugMessage {
+                text: format!("Player {} just joined!", msg.player_id),
+            }),
             msg.game_code,
             &msg.player_id,
         );
 
         Player::send_message(
-            &format!("your id is {} in room {}", msg.player_id, msg.game_code),
+            &ServerToPlayerMessage::Debug(DebugMessage {
+                text: format!("your id is {} in room {}", msg.player_id, msg.game_code),
+            }),
             &msg.player_mailbox,
         );
     }
 }
 
-impl Handler<ClientActorMessage> for Server {
+impl Handler<PlayerToServerMessageWrapper> for Server {
     type Result = ();
 
-    fn handle(&mut self, msg: ClientActorMessage, _ctx: &mut Context<Self>) -> Self::Result {
-        println!(
-            "Server received: '{}' in game '{}' from: '{}'",
-            &msg.msg, &msg.game_code, msg.player_id
-        );
+    fn handle(
+        &mut self,
+        player_message_wrapper: PlayerToServerMessageWrapper,
+        _ctx: &mut Context<Self>,
+    ) -> Self::Result {
+        match player_message_wrapper.player_message {
+            PlayerToServerMessage::Debug(debug_message) => {
+                println!(
+                    "Server received debug message: '{}' in game '{}' from '{}'",
+                    debug_message.text,
+                    player_message_wrapper.game_code,
+                    player_message_wrapper.player_id
+                );
 
-        self.send_message_to_all_in_game(&format!("From server: {}", &msg.msg), msg.game_code);
+                self.send_message_to_all_in_game(
+                    &ServerToPlayerMessage::Debug(DebugMessage {
+                        text: format!("From server: {}", debug_message.text),
+                    }),
+                    player_message_wrapper.game_code,
+                );
+            }
+        }
     }
 }

@@ -1,5 +1,4 @@
 use crate::constants::{CLIENT_TIMEOUT, HEARTBEAT_INTERVAL};
-use crate::websocket::messages::{ClientActorMessage, Connect, Disconnect, WsMessage};
 use crate::websocket::server::Server;
 use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
@@ -9,6 +8,11 @@ use actix_web_actors::ws;
 use actix_web_actors::ws::Message::Text;
 use std::time::Instant;
 use uuid::Uuid;
+
+use super::models::connection_to_server_messages::{
+    Connect, Disconnect, PlayerToServerMessageWrapper,
+};
+use super::models::server_to_player_messages::ServerToPlayerMessage;
 
 pub struct WebSocketConnection {
     player_id: Uuid,
@@ -90,20 +94,24 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WebSocketConnecti
             }
             Ok(ws::Message::Continuation(_)) => ctx.stop(),
             Ok(ws::Message::Nop) => (),
-            Ok(Text(s)) => self.server_addr.do_send(ClientActorMessage {
-                player_id: self.player_id,
-                game_code: self.game_code,
-                msg: s,
-            }),
+            Ok(Text(player_message_str)) => {
+                self.server_addr.do_send(PlayerToServerMessageWrapper {
+                    player_id: self.player_id,
+                    game_code: self.game_code,
+                    player_message: serde_json::from_str(&player_message_str)
+                        .expect("Could not deserialize message"), // TODO: Improve error handling
+                })
+            }
             Err(e) => std::panic::panic_any(format!("Websocket error: {}", e)),
         }
     }
 }
 
-impl Handler<WsMessage> for WebSocketConnection {
+impl Handler<ServerToPlayerMessage> for WebSocketConnection {
     type Result = ();
 
-    fn handle(&mut self, msg: WsMessage, ctx: &mut Self::Context) {
-        ctx.text(msg.0);
+    fn handle(&mut self, server_message: ServerToPlayerMessage, ctx: &mut Self::Context) {
+        let json = serde_json::to_string(&server_message).expect("Could not serialize message");
+        ctx.text(json);
     }
 }
