@@ -1,6 +1,7 @@
 use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
+use common::models::server_to_player_messages::ServerDebugMessage;
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -9,8 +10,8 @@ use uuid::Uuid;
 use super::models::connection_to_server_messages::{
     Connect, Disconnect, PlayerToServerMessageWrapper,
 };
-use super::models::player_to_server_messages::PlayerToServerMessage;
-use super::models::server_to_player_messages::{DebugMessage, ServerToPlayerMessage};
+use super::models::messages::PlayerToServerMessage;
+use super::models::messages::ServerToPlayerMessage;
 use super::models::{game::Game, player::Player};
 
 #[derive(Default)]
@@ -81,7 +82,7 @@ impl Handler<Disconnect> for Server {
 
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
         self.send_message_to_all_in_game_but(
-            &ServerToPlayerMessage::Debug(DebugMessage {
+            &ServerToPlayerMessage::Debug(ServerDebugMessage {
                 text: format!("Player {} disconnected.", &msg.player_id),
             }),
             msg.game_code,
@@ -109,7 +110,7 @@ impl Handler<Connect> for Server {
                 msg.game_code = game_code;
             } else {
                 Player::send_message(
-                    &ServerToPlayerMessage::Debug(DebugMessage {
+                    &ServerToPlayerMessage::Debug(ServerDebugMessage {
                         text: "Unable to generate game code :(".to_string(),
                     }),
                     &msg.player_mailbox,
@@ -133,7 +134,7 @@ impl Handler<Connect> for Server {
             .insert(new_player);
 
         self.send_message_to_all_in_game_but(
-            &ServerToPlayerMessage::Debug(DebugMessage {
+            &ServerToPlayerMessage::Debug(ServerDebugMessage {
                 text: format!("Player {} just joined!", msg.player_id),
             }),
             msg.game_code,
@@ -141,7 +142,7 @@ impl Handler<Connect> for Server {
         );
 
         Player::send_message(
-            &ServerToPlayerMessage::Debug(DebugMessage {
+            &ServerToPlayerMessage::Debug(ServerDebugMessage {
                 text: format!("your id is {} in room {}", msg.player_id, msg.game_code),
             }),
             &msg.player_mailbox,
@@ -168,7 +169,7 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                 );
 
                 self.send_message_to_all_in_game(
-                    &ServerToPlayerMessage::Debug(DebugMessage {
+                    &ServerToPlayerMessage::Debug(ServerDebugMessage {
                         text: format!("From server: {}", debug_message.text),
                     }),
                     player_message_wrapper.game_code,

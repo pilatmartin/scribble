@@ -1,8 +1,8 @@
 use actix::prelude::{Message, Recipient};
 use uuid::Uuid;
 
-use super::player_to_server_messages::PlayerToServerMessage;
-use super::server_to_player_messages::ServerToPlayerMessage;
+use super::messages::PlayerToServerMessage;
+use super::messages::ServerToPlayerMessage;
 
 #[derive(Message)]
 #[rtype(result = "u16")]

@@ -1,4 +1,4 @@
-use super::server_to_player_messages::ServerToPlayerMessage;
+use super::messages::ServerToPlayerMessage;
 use actix::Recipient;
 use uuid::Uuid;
 

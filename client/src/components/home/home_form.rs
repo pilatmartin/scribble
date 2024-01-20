@@ -3,9 +3,9 @@ use std::{cell::RefCell, rc::Rc};
 use leptos::*;
 
 use crate::{
-    models::player_to_server_messages::{DebugMessage, PlayerMessage},
-    websocket::web_socket_connection::WebSocketConnection,
+    models::messages::PlayerMessage, websocket::web_socket_connection::WebSocketConnection,
 };
+use common::models::player_to_server_messages::PlayerDebugMessage;
 
 #[component]
 pub fn HomeForm() -> impl IntoView {
@@ -24,7 +24,7 @@ pub fn HomeForm() -> impl IntoView {
         //     spawn_local(async move {
         //         match Rc::clone(&ws).borrow_mut().as_mut() {
         //             Some(ws) => {
-        //                 let _ = ws.send_message(PlayerMessage::Debug(DebugMessage {
+        //                 let _ = ws.send_message(PlayerMessage::Debug(PlayerDebugMessage {
         //                     text: "Testovaci join message funguj prosim pekne :) :*".to_string(),
         //                 })).await;
         //             }
