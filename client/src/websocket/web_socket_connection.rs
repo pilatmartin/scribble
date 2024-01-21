@@ -1,11 +1,12 @@
+use common::models::server_to_player_messages::ServerDebugMessage;
 use futures::{stream::SplitSink, SinkExt, StreamExt};
-use leptos::{logging, spawn_local};
+use leptos::{logging, spawn_local, use_context, WriteSignal};
 use reqwasm::websocket::{futures::WebSocket, Message};
 
-use crate::models::{messages::ServerMessage, messages::PlayerMessage};
+use crate::models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage};
 
 pub struct WebSocketConnection {
-    pub writer: SplitSink<WebSocket, Message>,
+    writer: SplitSink<WebSocket, Message>,
 }
 
 impl Default for WebSocketConnection {
@@ -17,35 +18,46 @@ impl Default for WebSocketConnection {
 impl WebSocketConnection {
     pub fn new(game_code: Option<String>, username: String) -> WebSocketConnection {
         let url = if let Some(game_code) = game_code {
-            format!("ws://127.0.0.1:8000/game/join/?username={}&game_code={}", username, game_code)
+            format!("ws://127.0.0.1:8000/game/join?username={}&game_code={}", username, game_code)
         } else {
             format!("ws://127.0.0.1:8000/game/create?username={}", username)
         };
 
-        let (writer, mut reader) = WebSocket::open(&url).unwrap().split();
+        let Ok(socket) = WebSocket::open(&url) else {
+            logging::error!("Unable to connect.");
+            panic!();
+        };
+
+        let (writer, mut reader) = socket.split();
 
         spawn_local(async move {
             while let Some(msg) = reader.next().await {
+                logging::log!("received msg");
                 match msg {
-                    Ok(Message::Text(content)) => Self::handle_server_message(content),
+                    Ok(Message::Text(message)) => Self::handle_server_message(message),
                     Ok(_) => panic!("WebSocket message is not in TEXT format"),
                     Err(err) => panic!("WebSocket error {}", err),
                 }
-            }
+            } 
         });
 
         WebSocketConnection { writer }
     }
 
     fn handle_server_message(server_message_json: String) {
-        let server_message: ServerMessage = serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
+        let server_message: ServerToPlayerMessage = serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
+
+        let dbg_setter = use_context::<WriteSignal<Option<ServerDebugMessage>>>();
 
         match server_message {
-            ServerMessage::Debug(debug_message) => logging::log!("Received message: {}", debug_message.text),
+            ServerToPlayerMessage::Debug(debug_message) => if let Some(setter) = dbg_setter {
+                setter(Some(debug_message))
+            },
+            ServerToPlayerMessage::Error(message) => logging::error!("Something went wrong: {}", message),
         }
     }
 
-    pub async fn send_message(&mut self, player_message: PlayerMessage) {
+    pub async fn send_message(&mut self, player_message: PlayerToServerMessage) {
         let player_message_json = serde_json::to_string(&player_message).expect("Could not deserialize message"); // TODO: Improve error handling
         
         self.writer

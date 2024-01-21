@@ -4,11 +4,12 @@ use common::models::{
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone)]
-pub enum PlayerMessage {
+pub enum PlayerToServerMessage {
     Debug(PlayerDebugMessage), // TODO: Remove once not needed
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-pub enum ServerMessage {
+pub enum ServerToPlayerMessage {
     Debug(ServerDebugMessage), // TODO: Remove once not needed
+    Error(String),
 }

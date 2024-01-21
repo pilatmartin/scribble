@@ -5,7 +5,7 @@ use super::messages::PlayerToServerMessage;
 use super::messages::ServerToPlayerMessage;
 
 #[derive(Message)]
-#[rtype(result = "u16")]
+#[rtype(result = "Option<u16>")]
 pub struct Connect {
     pub player_id: Uuid,
     pub player_mailbox: Recipient<ServerToPlayerMessage>,

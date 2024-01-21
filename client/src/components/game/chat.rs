@@ -1,3 +1,4 @@
+use common::models::server_to_player_messages::ServerDebugMessage;
 use leptos::*;
 
 use crate::models::player::PlayerChatMessageModel;
@@ -14,8 +15,24 @@ pub fn Chat() -> impl IntoView {
 
     let (messages, set_messages) = create_signal(initial_messages);
 
+    let dbg_message = use_context::<ReadSignal<Option<ServerDebugMessage>>>();
+
+    create_effect(move |_| {
+        let Some(dbg_message) = dbg_message else {
+            logging::log!("dbg_msg_signal is none");
+            return;
+        };
+
+        let Some(dbg_message) = dbg_message.get() else {
+            logging::log!("dbg_msg is none");
+            return;
+        };
+
+        logging::log!("{}", dbg_message.text);
+    });
+
     view! {
-        <div class="xl:w-1/4 bg-white rounded-lg order-2 xl:order-3">
+        <div class="order-2 bg-white rounded-lg xl:w-1/4 xl:order-3">
             <ul class="h-52 xl:h-[560px] overflow-y-auto">
                 <For
                     each=messages

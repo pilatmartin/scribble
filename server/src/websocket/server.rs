@@ -5,6 +5,8 @@ use common::models::server_to_player_messages::ServerDebugMessage;
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use std::thread::{sleep, spawn};
+use std::time::Duration;
 use uuid::Uuid;
 
 use super::models::connection_to_server_messages::{
@@ -81,6 +83,7 @@ impl Handler<Disconnect> for Server {
     type Result = ();
 
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
+        println!("Disconnect");
         self.send_message_to_all_in_game_but(
             &ServerToPlayerMessage::Debug(ServerDebugMessage {
                 text: format!("Player {} disconnected.", &msg.username),
@@ -101,7 +104,7 @@ impl Handler<Disconnect> for Server {
 }
 
 impl Handler<Connect> for Server {
-    type Result = u16;
+    type Result = Option<u16>;
 
     fn handle(&mut self, mut msg: Connect, _: &mut Context<Self>) -> Self::Result {
         let game_state = self.game_state(msg.game_code);
@@ -110,15 +113,20 @@ impl Handler<Connect> for Server {
                 msg.game_code = game_code;
             } else {
                 Player::send_message(
-                    &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                        text: "Unable to generate game code :(".to_string(),
-                    }),
+                    &ServerToPlayerMessage::Error("Unable to generate game code :(".to_string()),
                     &msg.player_mailbox,
                 );
+                return None;
             }
         } else if game_state == GameState::NonExisting {
-            todo!()
-            // TODO: handle joining non-existent room
+            Player::send_message(
+                &ServerToPlayerMessage::Error(format!(
+                    "Game with code {} does not exist",
+                    &msg.game_code
+                )),
+                &msg.player_mailbox,
+            );
+            return None;
         }
 
         if let Entry::Vacant(e) = self.games.entry(msg.game_code) {
@@ -154,7 +162,8 @@ impl Handler<Connect> for Server {
             }),
             &msg.player_mailbox,
         );
-        msg.game_code
+
+        Some(msg.game_code)
     }
 }
 

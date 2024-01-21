@@ -1,4 +1,4 @@
-use crate::constants::{CLIENT_TIMEOUT, HEARTBEAT_INTERVAL};
+use crate::constants::{CLIENT_TIMEOUT, DEFAULT_GAME_CODE, HEARTBEAT_INTERVAL};
 use crate::websocket::server::Server;
 use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
@@ -50,6 +50,8 @@ impl Actor for WebSocketConnection {
     type Context = ws::WebsocketContext<Self>;
 
     fn started(&mut self, ctx: &mut Self::Context) {
+        println!("Started");
+
         self.heartbeat(ctx);
 
         let addr = ctx.address();
@@ -63,7 +65,7 @@ impl Actor for WebSocketConnection {
             .into_actor(self)
             .then(|res, connection, ctx| {
                 match res {
-                    Ok(game_code) => connection.game_code = game_code,
+                    Ok(Some(game_code)) => connection.game_code = game_code,
                     _ => ctx.stop(),
                 }
                 fut::ready(())

@@ -12,5 +12,6 @@ pub enum PlayerToServerMessage {
 #[derive(Serialize, Deserialize, Message, Clone)]
 #[rtype(result = "()")]
 pub enum ServerToPlayerMessage {
-    Debug(ServerDebugMessage), // TODO: Remove once not needed
+    Debug(ServerDebugMessage),
+    Error(String), // TODO: Remove once not needed
 }
