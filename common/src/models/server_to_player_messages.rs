@@ -16,5 +16,6 @@ pub struct GameJoinedMessage {}
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct PlayerJoinedMessage {
+    pub id: String,
     pub username: String,
 }

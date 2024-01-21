@@ -137,12 +137,12 @@ impl Handler<Connect> for Server {
             .players
             .insert(new_player);
 
-        self.send_message_to_all_in_game_but(
+        self.send_message_to_all_in_game(
             &ServerToPlayerMessage::PlayerJoined(PlayerJoinedMessage {
+                id: Uuid::new_v4().to_string(),
                 username: msg.username.clone(),
             }),
             msg.game_code,
-            &msg.player_id,
         );
 
         if is_create {
