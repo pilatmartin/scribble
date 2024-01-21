@@ -1,7 +1,9 @@
-use crate::models::messages::ServerToPlayerMessage;
-use crate::pages::game::GamePage;
 use crate::pages::home::HomePage;
-use common::models::server_to_player_messages::ServerDebugMessage;
+use crate::types::ErrorMessage;
+use crate::{pages::game::GamePage, types::ConnectionError};
+use common::models::server_to_player_messages::{
+    GameCreatedMessage, GameJoinedMessage, PlayerJoinedMessage, ServerDebugMessage,
+};
 use leptos::*;
 use leptos_meta::*;
 use leptos_router::*;
@@ -10,12 +12,12 @@ use leptos_router::*;
 pub fn App() -> impl IntoView {
     provide_meta_context();
 
-    let (message, set_message) = create_signal::<Option<ServerToPlayerMessage>>(None);
-    let (dbg_message, set_dbg_message) = create_signal::<Option<ServerDebugMessage>>(None);
-    provide_context(dbg_message);
-    provide_context(set_dbg_message);
-    provide_context(message);
-    provide_context(set_message);
+    provide_context(create_signal::<Option<ServerDebugMessage>>(None));
+    provide_context(create_signal::<Option<ConnectionError>>(None));
+    provide_context(create_signal::<Option<GameCreatedMessage>>(None));
+    provide_context(create_signal::<Option<GameJoinedMessage>>(None));
+    provide_context(create_signal::<Option<PlayerJoinedMessage>>(None));
+    provide_context(create_signal::<Option<ErrorMessage>>(None));
 
     view! {
         <Stylesheet id="leptos" href="/pkg/tailwind.css"/>

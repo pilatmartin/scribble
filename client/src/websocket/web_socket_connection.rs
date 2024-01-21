@@ -1,9 +1,8 @@
-use common::models::server_to_player_messages::ServerDebugMessage;
 use futures::{stream::SplitSink, SinkExt, StreamExt};
-use leptos::{logging, spawn_local, use_context, WriteSignal};
-use reqwasm::websocket::{futures::WebSocket, Message};
+use leptos::{logging, spawn_local, use_context};
+use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
 
-use crate::models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage};
+use crate::{models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage}, types::{GameCreatedMessageSignal, GameJoinedMessageSignal, PlayerJoinedMessageSignal, ServerDebugMessageSignal, ConnectionErrorSignal, ErrorMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -32,11 +31,11 @@ impl WebSocketConnection {
 
         spawn_local(async move {
             while let Some(msg) = reader.next().await {
-                logging::log!("received msg");
                 match msg {
                     Ok(Message::Text(message)) => Self::handle_server_message(message),
                     Ok(_) => panic!("WebSocket message is not in TEXT format"),
-                    Err(err) => panic!("WebSocket error {}", err),
+                    Err(WebSocketError::ConnectionClose(close_event)) => Self::handle_connection_error(close_event),
+                    Err(err) => logging::error!("Close reason? {}", err.to_string()),
                 }
             } 
         });
@@ -47,14 +46,24 @@ impl WebSocketConnection {
     fn handle_server_message(server_message_json: String) {
         let server_message: ServerToPlayerMessage = serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
 
-        let dbg_setter = use_context::<WriteSignal<Option<ServerDebugMessage>>>();
+        let (_, dbg_setter) = use_context::<ServerDebugMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, game_create_setter) = use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, game_join_setter) = use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, error_setter) = use_context::<ErrorMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
 
         match server_message {
-            ServerToPlayerMessage::Debug(debug_message) => if let Some(setter) = dbg_setter {
-                setter(Some(debug_message))
-            },
-            ServerToPlayerMessage::Error(message) => logging::error!("Something went wrong: {}", message),
+            ServerToPlayerMessage::Debug(debug_message) => dbg_setter(Some(debug_message)),
+            ServerToPlayerMessage::Error(message) => error_setter(Some(message)),
+            ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
+            ServerToPlayerMessage::GameJoined(message) => game_join_setter(Some(message)),
+            ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
         }
+    }
+
+    fn handle_connection_error(error: CloseEvent) {
+        let (_, connection_error_setter) = use_context::<ConnectionErrorSignal>().expect(SIGNAL_ACCESS_ERROR);
+        connection_error_setter(Some(error.reason));
     }
 
     pub async fn send_message(&mut self, player_message: PlayerToServerMessage) {

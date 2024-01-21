@@ -1,8 +1,7 @@
 use crate::websocket::web_socket_connection::WebSocketConnection;
 use crate::{constants::DEFAULT_GAME_CODE, websocket::server::Server};
 use actix::Addr;
-use actix_web::error::{ErrorConflict, ErrorNotFound};
-use actix_web::web::{Path, Query};
+use actix_web::web::Query;
 use actix_web::{get, web::Data, web::Payload, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 use serde::Deserialize;

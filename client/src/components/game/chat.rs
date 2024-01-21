@@ -1,12 +1,14 @@
-use common::models::server_to_player_messages::ServerDebugMessage;
 use leptos::*;
 
-use crate::models::player::PlayerChatMessageModel;
+use crate::{
+    constants::SIGNAL_ACCESS_ERROR, models::player::PlayerChatMessageModel,
+    types::PlayerJoinedMessageSignal,
+};
 
 #[component]
 pub fn Chat() -> impl IntoView {
     // TODO with real data
-    let initial_messages: Vec<PlayerChatMessageModel> = (0..25)
+    let initial_messages: Vec<PlayerChatMessageModel> = (0..3)
         .map(|i| PlayerChatMessageModel {
             name: format!("Player{}", i + 1),
             message: format! {"cat {}", i},
@@ -15,20 +17,18 @@ pub fn Chat() -> impl IntoView {
 
     let (messages, set_messages) = create_signal(initial_messages);
 
-    let dbg_message = use_context::<ReadSignal<Option<ServerDebugMessage>>>();
+    let (player_joined_message, set_player_joined_message) =
+        use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
 
     create_effect(move |_| {
-        let Some(dbg_message) = dbg_message else {
-            logging::log!("dbg_msg_signal is none");
-            return;
-        };
-
-        let Some(dbg_message) = dbg_message.get() else {
-            logging::log!("dbg_msg is none");
-            return;
-        };
-
-        logging::log!("{}", dbg_message.text);
+        if let Some(player_joined_message) = player_joined_message.get() {
+            set_messages.update(|messages| {
+                messages.push(PlayerChatMessageModel {
+                    message: format!("Player '{}' just joined!", player_joined_message.username),
+                    name: "Server".to_string(),
+                })
+            });
+        }
     });
 
     view! {
