@@ -29,10 +29,10 @@ pub fn Notification(
 
     view! {
         <div
-            class=("bg-blue-400", move || notif.notification_type == NotificationType::Info)
-            class=("bg-green-400", move || notif.notification_type == NotificationType::Success)
-            class=("bg-orange-400", move || notif.notification_type == NotificationType::Warning)
-            class=("bg-red-400", move || notif.notification_type == NotificationType::Error)
+            class=("bg-info", move || notif.notification_type == NotificationType::Info)
+            class=("bg-success", move || notif.notification_type == NotificationType::Success)
+            class=("bg-warning", move || notif.notification_type == NotificationType::Warning)
+            class=("bg-error", move || notif.notification_type == NotificationType::Error)
             class="flex font-semibold m-1 rounded-lg"
         >
             <p class="p-4">{notif.message}</p>
