@@ -4,8 +4,9 @@ use leptos::*;
 use leptos_router::{use_navigate, NavigateOptions};
 
 use crate::{
+    components::notifications::notification_list::NotificationList,
     constants::{GAME_CODE_INPUT_ACCESS_ERROR, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
-    types::{ConnectionErrorSignal, GameCreatedMessageSignal, GameJoinedMessageSignal},
+    types::{GameCreatedMessageSignal, GameJoinedMessageSignal},
     utils::validators::{validate_game_code, validate_username},
     websocket::web_socket_connection::WebSocketConnection,
 };
@@ -18,7 +19,7 @@ enum FormValidation {
 
 #[component]
 pub fn HomeForm() -> impl IntoView {
-    let navigate = use_navigate();
+    let navigate = Rc::new(RefCell::new(use_navigate()));
     let username_input: NodeRef<html::Input> = create_node_ref();
     let gamecode_input: NodeRef<html::Input> = create_node_ref();
     let (username_error, set_username_error) = create_signal("".to_string());
@@ -51,17 +52,13 @@ pub fn HomeForm() -> impl IntoView {
     };
 
     let on_new_game = move |_| {
-        let username = username_input()
-            .expect("Unable to access username input.")
-            .value();
+        let username = username_input().expect(USERNAME_INPUT_ACCESS_ERROR).value();
 
         if !validate_inputs(FormValidation::Create) {
             return;
         };
 
-        let ws = Rc::new(RefCell::new(Some(WebSocketConnection::new(
-            None, username, // TODO: Get username from input field
-        ))));
+        let ws = Rc::new(RefCell::new(Some(WebSocketConnection::new(None, username))));
         provide_context(ws);
     };
 
@@ -98,33 +95,29 @@ pub fn HomeForm() -> impl IntoView {
         // }
     };
 
-    let (game_created_message, game_created_message_setter) =
-        use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-    let (game_joined_message, game_joined_message_setter) =
+    let (game_joined_message, _) =
         use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-    let (connection_error, connection_error_setter) =
-        use_context::<ConnectionErrorSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let nav_clone = navigate.clone();
 
     create_effect(move |_| {
         if game_joined_message.get().is_some() {
-            logging::log!("Game joined.");
-            game_created_message_setter(None);
-            navigate("game", NavigateOptions::default());
+            nav_clone.borrow()("game", NavigateOptions::default());
         }
+    });
 
+    let (game_created_message, _) =
+        use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
         if let Some(game_created) = game_created_message.get() {
+            // TODO: show in game
             logging::log!("Your game code is {}", game_created.game_code);
-            game_joined_message_setter(None);
-            navigate("game", NavigateOptions::default());
-        }
-
-        if let Some(error) = connection_error.get() {
-            logging::error!("Error: {}", error);
-            connection_error_setter(None);
+            navigate.clone().borrow()("game", NavigateOptions::default());
         }
     });
 
     view! {
+        <NotificationList/>
         <div class="max-w-3xl mx-auto my-0 text-center">
             <div class="flex flex-col items-center gap-2">
                 <form class="flex flex-col items-center">

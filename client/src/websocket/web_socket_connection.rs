@@ -51,7 +51,6 @@ impl WebSocketConnection {
         let (_, game_join_setter) = use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, error_setter) = use_context::<ErrorMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-
         match server_message {
             ServerToPlayerMessage::Debug(debug_message) => dbg_setter(Some(debug_message)),
             ServerToPlayerMessage::Error(message) => error_setter(Some(message)),
