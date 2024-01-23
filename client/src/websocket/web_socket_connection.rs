@@ -2,7 +2,7 @@ use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
 use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
 
-use crate::{models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage}, types::{GameCreatedMessageSignal, GameJoinedMessageSignal, PlayerJoinedMessageSignal, ServerDebugMessageSignal, ConnectionErrorSignal, ErrorMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
+use crate::{models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage}, types::{GameCreatedMessageSignal, GameJoinedMessageSignal, PlayerJoinedMessageSignal, ServerDebugMessageSignal, ConnectionErrorSignal, ErrorMessageSignal, GameStartedMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -51,12 +51,14 @@ impl WebSocketConnection {
         let (_, game_join_setter) = use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, error_setter) = use_context::<ErrorMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, game_started_setter) = use_context::<GameStartedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         match server_message {
-            ServerToPlayerMessage::Debug(debug_message) => dbg_setter(Some(debug_message)),
+            ServerToPlayerMessage::Debug(message) => dbg_setter(Some(message)),
             ServerToPlayerMessage::Error(message) => error_setter(Some(message)),
             ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
             ServerToPlayerMessage::GameJoined(message) => game_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
+            ServerToPlayerMessage::GameStarted(message) => game_started_setter(Some(message)),
         }
     }
 

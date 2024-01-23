@@ -1,5 +1,6 @@
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameJoinedMessage, PlayerJoinedMessage, ServerDebugMessage,
+    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
+    ServerDebugMessage,
 };
 use leptos::{ReadSignal, WriteSignal};
 
@@ -33,4 +34,9 @@ pub type ErrorMessage = String;
 pub type ErrorMessageSignal = (
     ReadSignal<Option<ErrorMessage>>,
     WriteSignal<Option<ErrorMessage>>,
+);
+
+pub type GameStartedMessageSignal = (
+    ReadSignal<Option<GameStartedMessage>>,
+    WriteSignal<Option<GameStartedMessage>>,
 );

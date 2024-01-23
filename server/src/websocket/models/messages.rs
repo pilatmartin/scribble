@@ -1,16 +1,15 @@
 use actix::Message;
+use common::models::player_to_server_messages::StartGameMessage;
+use common::models::server_to_player_messages::{GameCreatedMessage, GameStartedMessage};
 use common::models::server_to_player_messages::{
     GameJoinedMessage, PlayerJoinedMessage, ServerDebugMessage,
-};
-use common::models::{
-    player_to_server_messages::PlayerDebugMessage, server_to_player_messages::GameCreatedMessage,
 };
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Message, Clone)]
 #[rtype(result = "()")]
 pub enum PlayerToServerMessage {
-    Debug(PlayerDebugMessage), // TODO: Remove once not needed
+    StartGame(StartGameMessage),
 }
 
 #[derive(Serialize, Deserialize, Message, Clone)]
@@ -20,5 +19,6 @@ pub enum ServerToPlayerMessage {
     GameCreated(GameCreatedMessage),
     GameJoined(GameJoinedMessage),
     PlayerJoined(PlayerJoinedMessage),
+    GameStarted(GameStartedMessage),
     Error(String),
 }

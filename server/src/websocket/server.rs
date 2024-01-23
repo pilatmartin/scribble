@@ -3,7 +3,8 @@ use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameJoinedMessage, PlayerJoinedMessage, ServerDebugMessage,
+    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
+    ServerDebugMessage,
 };
 use rand::Rng;
 use std::collections::hash_map::Entry;
@@ -154,7 +155,9 @@ impl Handler<Connect> for Server {
             );
         } else {
             Player::send_message(
-                &ServerToPlayerMessage::GameJoined(GameJoinedMessage {}),
+                &ServerToPlayerMessage::GameJoined(GameJoinedMessage {
+                    game_code: msg.game_code,
+                }),
                 &msg.player_mailbox,
             );
         }
@@ -172,18 +175,9 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
         _ctx: &mut Context<Self>,
     ) -> Self::Result {
         match player_message_wrapper.player_message {
-            PlayerToServerMessage::Debug(debug_message) => {
-                println!(
-                    "Server received debug message: '{}' in game '{}' from '{}'",
-                    debug_message.text,
-                    player_message_wrapper.game_code,
-                    player_message_wrapper.player_id
-                );
-
+            PlayerToServerMessage::StartGame(_) => {
                 self.send_message_to_all_in_game(
-                    &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                        text: format!("From server: {}", debug_message.text),
-                    }),
+                    &ServerToPlayerMessage::GameStarted(GameStartedMessage {}),
                     player_message_wrapper.game_code,
                 );
             }
