@@ -76,7 +76,7 @@ pub fn DrawingBoard() -> impl IntoView {
     });
 
     view! {
-        <div class="order-1 mx-auto xl:order-2">
+        <div class="mx-auto">
             <canvas
                 id="drawingBoard"
                 width="800"

@@ -77,23 +77,26 @@ pub fn HomeForm() -> impl IntoView {
             username,
         ))));
         provide_context(ws);
-
-        // ! Example: message sending
-        // TODO: Remove when not needed
-        // let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
-        // if let Some(ws) = ws {
-        //     spawn_local(async move {
-        //         match Rc::clone(&ws).borrow_mut().as_mut() {
-        //             Some(ws) => {
-        //                 let _ = ws.send_message(PlayerMessage::Debug(PlayerDebugMessage {
-        //                     text: "Testovaci join message funguj prosim pekne :) :*".to_string(),
-        //                 })).await;
-        //             }
-        //             None => logging::warn!("Websocket was not initialized"),
-        //         }
-        //     });
-        // }
     };
+
+    let (game_joined_message, _) =
+        use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let nav_clone = navigate.clone();
+
+    create_effect(move |_| {
+        if game_joined_message.get().is_some() {
+            nav_clone.borrow()("game", NavigateOptions::default());
+        }
+    });
+
+    let (game_created_message, _) =
+        use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if game_created_message.get().is_some() {
+            navigate.clone().borrow()("game", NavigateOptions::default());
+        }
+    });
 
     let (game_joined_message, _) =
         use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
