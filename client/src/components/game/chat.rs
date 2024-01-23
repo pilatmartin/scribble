@@ -1,8 +1,9 @@
 use leptos::*;
 
 use crate::{
-    constants::SIGNAL_ACCESS_ERROR, models::player::PlayerChatMessageModel,
-    types::PlayerJoinedMessageSignal,
+    constants::SIGNAL_ACCESS_ERROR,
+    models::player::PlayerChatMessageModel,
+    types::{PlayerJoinedMessageSignal, PlayerLeftMessageSignal},
 };
 
 #[component]
@@ -27,6 +28,21 @@ pub fn Chat() -> impl IntoView {
                 messages.push(PlayerChatMessageModel {
                     id: player_joined_message.id,
                     message: format!("Player '{}' just joined!", player_joined_message.username),
+                    name: "Server".to_string(),
+                })
+            });
+        }
+    });
+
+    let (player_left_message, _) =
+        use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(player_left_message) = player_left_message.get() {
+            set_messages.update(|messages| {
+                messages.push(PlayerChatMessageModel {
+                    id: player_left_message.id,
+                    message: format!("Player '{}' just left!", player_left_message.username),
                     name: "Server".to_string(),
                 })
             });
