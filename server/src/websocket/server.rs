@@ -1,7 +1,10 @@
 use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
-use common::models::server_to_player_messages::ServerDebugMessage;
+use actix_web_actors::ws::{CloseCode, CloseReason};
+use common::models::server_to_player_messages::{
+    GameCreatedMessage, GameJoinedMessage, PlayerJoinedMessage, ServerDebugMessage,
+};
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -21,11 +24,9 @@ pub struct Server {
 
 impl Server {
     fn send_message_to_all_in_game(&self, message: &ServerToPlayerMessage, game_code: u16) {
-        let Some(game) = self.game_by_code(game_code) else {
-            todo!()
-            // TODO: Handle non-existent game error
-        };
-        game.send_message_to_all(message);
+        if let Some(game) = self.game_by_code(game_code) {
+            game.send_message_to_all(message);
+        }
     }
 
     fn send_message_to_all_in_game_but(
@@ -34,11 +35,9 @@ impl Server {
         game_code: u16,
         player_id: &Uuid,
     ) {
-        let Some(game) = self.game_by_code(game_code) else {
-            todo!()
-            // TODO: Handle non-existent game error
-        };
-        game.send_message_to_all_but(message, player_id);
+        if let Some(game) = self.game_by_code(game_code) {
+            game.send_message_to_all_but(message, player_id);
+        }
     }
 
     fn generate_game_code(&self) -> Option<u16> {
@@ -101,24 +100,25 @@ impl Handler<Disconnect> for Server {
 }
 
 impl Handler<Connect> for Server {
-    type Result = u16;
+    type Result = Result<u16, CloseReason>;
 
     fn handle(&mut self, mut msg: Connect, _: &mut Context<Self>) -> Self::Result {
         let game_state = self.game_state(msg.game_code);
+        let is_create = msg.game_code == DEFAULT_GAME_CODE;
         if game_state == GameState::BeingCreated {
             if let Some(game_code) = self.generate_game_code() {
                 msg.game_code = game_code;
             } else {
-                Player::send_message(
-                    &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                        text: "Unable to generate game code :(".to_string(),
-                    }),
-                    &msg.player_mailbox,
-                );
+                return Err(CloseReason {
+                    code: CloseCode::Error,
+                    description: Some("Unable to generate game code.".to_string()),
+                });
             }
         } else if game_state == GameState::NonExisting {
-            todo!()
-            // TODO: handle joining non-existent room
+            return Err(CloseReason {
+                code: CloseCode::Invalid,
+                description: Some(format!("Game with code {} does not exist.", msg.game_code)),
+            });
         }
 
         if let Entry::Vacant(e) = self.games.entry(msg.game_code) {
@@ -137,24 +137,29 @@ impl Handler<Connect> for Server {
             .players
             .insert(new_player);
 
-        self.send_message_to_all_in_game_but(
-            &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!("Player {} just joined!", msg.username.clone()),
+        self.send_message_to_all_in_game(
+            &ServerToPlayerMessage::PlayerJoined(PlayerJoinedMessage {
+                id: Uuid::new_v4().to_string(),
+                username: msg.username.clone(),
             }),
             msg.game_code,
-            &msg.player_id,
         );
 
-        Player::send_message(
-            &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!(
-                    "Your username is {} in room {}",
-                    msg.username, msg.game_code
-                ),
-            }),
-            &msg.player_mailbox,
-        );
-        msg.game_code
+        if is_create {
+            Player::send_message(
+                &ServerToPlayerMessage::GameCreated(GameCreatedMessage {
+                    game_code: msg.game_code,
+                }),
+                &msg.player_mailbox,
+            );
+        } else {
+            Player::send_message(
+                &ServerToPlayerMessage::GameJoined(GameJoinedMessage {}),
+                &msg.player_mailbox,
+            );
+        }
+
+        Ok(msg.game_code)
     }
 }
 

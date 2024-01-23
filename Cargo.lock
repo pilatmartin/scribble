@@ -655,6 +655,7 @@ dependencies = [
  "leptos_meta",
  "leptos_router",
  "log",
+ "rand 0.8.5",
  "reqwasm",
  "serde",
  "serde_json",
