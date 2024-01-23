@@ -4,8 +4,8 @@ use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
 use actix::{Actor, Addr, Running, StreamHandler};
 use actix::{AsyncContext, Handler};
-use actix_web_actors::ws;
 use actix_web_actors::ws::Message::Text;
+use actix_web_actors::ws::{self, CloseReason};
 use std::time::Instant;
 use uuid::Uuid;
 
@@ -52,18 +52,24 @@ impl Actor for WebSocketConnection {
     fn started(&mut self, ctx: &mut Self::Context) {
         self.heartbeat(ctx);
 
+        let game_code = self.game_code;
+
         let addr = ctx.address();
         self.server_addr
             .send(Connect {
                 player_id: self.player_id,
                 player_mailbox: addr.recipient(),
-                game_code: self.game_code,
+                game_code,
                 username: self.username.clone(),
             })
             .into_actor(self)
-            .then(|res, connection, ctx| {
+            .then(move |res, connection, ctx| {
                 match res {
-                    Ok(game_code) => connection.game_code = game_code,
+                    Ok(Ok(game_code)) => connection.game_code = game_code,
+                    Ok(Err(reason)) => {
+                        ctx.close(Some(reason));
+                        ctx.stop()
+                    }
                     _ => ctx.stop(),
                 }
                 fut::ready(())

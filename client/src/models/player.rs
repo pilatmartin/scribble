@@ -5,8 +5,9 @@ pub struct PlayerLeaderboardModel {
     pub position: u16,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct PlayerChatMessageModel {
+    pub id: String,
     pub name: String,
     pub message: String,
 }

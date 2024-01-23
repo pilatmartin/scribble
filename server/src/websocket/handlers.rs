@@ -1,7 +1,7 @@
 use crate::websocket::web_socket_connection::WebSocketConnection;
 use crate::{constants::DEFAULT_GAME_CODE, websocket::server::Server};
 use actix::Addr;
-use actix_web::web::{Path, Query};
+use actix_web::web::Query;
 use actix_web::{get, web::Data, web::Payload, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 use serde::Deserialize;
@@ -17,7 +17,7 @@ pub async fn create_game(
     stream: Payload,
     srv: Data<Addr<Server>>,
     query_params: Query<CreateQueryParams>
-) -> Result<HttpResponse, Error> {
+) -> Result<HttpResponse, Error> {    
     let web_socket_connection = WebSocketConnection::new(DEFAULT_GAME_CODE, srv.get_ref().clone(), query_params.username.clone());
 
     let resp = ws::start(web_socket_connection, &req, stream)?;
