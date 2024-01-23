@@ -98,27 +98,6 @@ pub fn HomeForm() -> impl IntoView {
         }
     });
 
-    let (game_joined_message, _) =
-        use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-    let nav_clone = navigate.clone();
-
-    create_effect(move |_| {
-        if game_joined_message.get().is_some() {
-            nav_clone.borrow()("game", NavigateOptions::default());
-        }
-    });
-
-    let (game_created_message, _) =
-        use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-
-    create_effect(move |_| {
-        if let Some(game_created) = game_created_message.get() {
-            // TODO: show in game
-            logging::log!("Your game code is {}", game_created.game_code);
-            navigate.clone().borrow()("game", NavigateOptions::default());
-        }
-    });
-
     view! {
         <NotificationList/>
         <div class="max-w-3xl mx-auto my-0 text-center">
