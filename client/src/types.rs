@@ -1,12 +1,12 @@
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
-    ServerDebugMessage,
+    PlayerLeftMessage,
 };
 use leptos::{ReadSignal, WriteSignal};
 
-pub type ServerDebugMessageSignal = (
-    ReadSignal<Option<ServerDebugMessage>>,
-    WriteSignal<Option<ServerDebugMessage>>,
+pub type PlayerLeftMessageSignal = (
+    ReadSignal<Option<PlayerLeftMessage>>,
+    WriteSignal<Option<PlayerLeftMessage>>,
 );
 
 pub type ConnectionError = String;

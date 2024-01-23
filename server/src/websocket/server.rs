@@ -4,7 +4,7 @@ use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
-    ServerDebugMessage,
+    PlayerLeftMessage,
 };
 use rand::Rng;
 use std::collections::hash_map::Entry;
@@ -82,8 +82,9 @@ impl Handler<Disconnect> for Server {
 
     fn handle(&mut self, msg: Disconnect, _: &mut Context<Self>) {
         self.send_message_to_all_in_game_but(
-            &ServerToPlayerMessage::Debug(ServerDebugMessage {
-                text: format!("Player {} disconnected.", &msg.username),
+            &ServerToPlayerMessage::PlayerLeft(PlayerLeftMessage {
+                id: Uuid::new_v4().to_string(),
+                username: msg.username.clone(),
             }),
             msg.game_code,
             &msg.player_id,

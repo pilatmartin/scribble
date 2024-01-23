@@ -3,7 +3,7 @@ use crate::types::ErrorMessage;
 use crate::{pages::game::GamePage, types::ConnectionError};
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
-    ServerDebugMessage,
+    PlayerLeftMessage,
 };
 use leptos::*;
 use leptos_meta::*;
@@ -13,7 +13,7 @@ use leptos_router::*;
 pub fn App() -> impl IntoView {
     provide_meta_context();
 
-    provide_context(create_signal::<Option<ServerDebugMessage>>(None));
+    provide_context(create_signal::<Option<PlayerLeftMessage>>(None));
     provide_context(create_signal::<Option<ConnectionError>>(None));
     provide_context(create_signal::<Option<GameCreatedMessage>>(None));
     provide_context(create_signal::<Option<GameJoinedMessage>>(None));
