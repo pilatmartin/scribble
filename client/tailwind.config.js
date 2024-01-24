@@ -12,7 +12,7 @@ module.exports = {
         mytheme: {
           "primary": "#7cadd3",
           "secondary": "#e0a29e",
-          "accent": "#d46e9f",
+          "accent": "#f0f0f0",
           "neutral": "#904e9c",
           "base-100": "#fcf1d5",
           "info": "#60a5fa",

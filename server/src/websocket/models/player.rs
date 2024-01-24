@@ -2,7 +2,7 @@ use super::messages::ServerToPlayerMessage;
 use actix::Recipient;
 use uuid::Uuid;
 
-#[derive(Eq, PartialEq, Hash, Debug)]
+#[derive(Eq, PartialEq, Hash, Debug, Clone)]
 pub struct Player {
     pub id: Uuid,
     pub username: String,
