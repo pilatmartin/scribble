@@ -13,7 +13,7 @@ where
 {
     view! {
         <div
-            class="absolute w-full h-full bg-gray-500/50 z-50 items-center justify-center flex-col rounded-lg"
+            class="absolute z-50 flex-col items-center justify-center w-full h-full rounded-lg bg-gray-500/50"
             style:display=move || if shown() { "flex" } else { "none" }
         >
             <button
