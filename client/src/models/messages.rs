@@ -1,8 +1,8 @@
 use common::models::{
     player_to_server_messages::StartGameMessage,
     server_to_player_messages::{
-        GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
-        PlayerLeftMessage,
+        GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
+        PlayerJoinedMessage, PlayerLeftMessage,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -14,10 +14,11 @@ pub enum PlayerToServerMessage {
 
 #[derive(Serialize, Deserialize, Clone)]
 pub enum ServerToPlayerMessage {
-    PlayerLeft(PlayerLeftMessage),
+    GameStarted(GameStartedMessage),
     GameCreated(GameCreatedMessage),
     GameJoined(GameJoinedMessage),
     PlayerJoined(PlayerJoinedMessage),
-    GameStarted(GameStartedMessage),
+    PlayerLeft(PlayerLeftMessage),
+    LeaderboardUpdate(LeaderboardUpdateMessage),
     Error(String),
 }

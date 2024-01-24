@@ -1,7 +1,7 @@
 use actix::Message;
 use common::models::player_to_server_messages::StartGameMessage;
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameStartedMessage, PlayerLeftMessage,
+    GameCreatedMessage, GameStartedMessage, LeaderboardUpdateMessage, PlayerLeftMessage,
 };
 use common::models::server_to_player_messages::{GameJoinedMessage, PlayerJoinedMessage};
 use serde::{Deserialize, Serialize};
@@ -20,5 +20,6 @@ pub enum ServerToPlayerMessage {
     GameJoined(GameJoinedMessage),
     PlayerJoined(PlayerJoinedMessage),
     GameStarted(GameStartedMessage),
+    LeaderboardUpdate(LeaderboardUpdateMessage),
     Error(String),
 }

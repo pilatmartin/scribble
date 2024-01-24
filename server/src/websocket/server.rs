@@ -2,9 +2,10 @@ use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
+use common::models::player::PlayerLeaderboardModel;
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, PlayerJoinedMessage,
-    PlayerLeftMessage,
+    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
+    PlayerJoinedMessage, PlayerLeftMessage,
 };
 use rand::Rng;
 use std::collections::hash_map::Entry;
@@ -93,6 +94,19 @@ impl Handler<Disconnect> for Server {
         if let Some(game) = self.games.get_mut(&msg.game_code) {
             if game.players.len() > 1 {
                 game.players.retain(|player| player.id != msg.player_id);
+
+                let players = game
+                    .players
+                    .iter()
+                    .map(|player| {
+                        PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
+                    })
+                    .collect();
+
+                self.send_message_to_all_in_game(
+                    &ServerToPlayerMessage::LeaderboardUpdate(LeaderboardUpdateMessage { players }),
+                    msg.game_code,
+                )
             } else {
                 //only one in the lobby, remove it entirely
                 self.games.remove(&msg.game_code);
@@ -133,19 +147,31 @@ impl Handler<Connect> for Server {
             msg.username.clone(),
         );
 
-        self.games
-            .get_mut(&msg.game_code)
-            .unwrap()
-            .players
-            .insert(new_player);
+        if let Some(game) = self.games.get_mut(&msg.game_code) {
+            game.players.insert(new_player);
 
-        self.send_message_to_all_in_game(
-            &ServerToPlayerMessage::PlayerJoined(PlayerJoinedMessage {
-                id: Uuid::new_v4().to_string(),
-                username: msg.username.clone(),
-            }),
-            msg.game_code,
-        );
+            let players = game
+                .players
+                .iter()
+                .map(|player| {
+                    PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
+                })
+                .collect();
+
+            self.send_message_to_all_in_game(
+                &ServerToPlayerMessage::PlayerJoined(PlayerJoinedMessage {
+                    id: Uuid::new_v4().to_string(),
+                    player_id: msg.player_id.to_string(),
+                    username: msg.username.clone(),
+                }),
+                msg.game_code,
+            );
+
+            self.send_message_to_all_in_game(
+                &ServerToPlayerMessage::LeaderboardUpdate(LeaderboardUpdateMessage { players }),
+                msg.game_code,
+            );
+        }
 
         if is_create {
             Player::send_message(

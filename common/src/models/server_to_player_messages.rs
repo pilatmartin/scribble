@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::player::PlayerLeaderboardModel;
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct PlayerLeftMessage {
     pub id: String,
@@ -19,10 +21,16 @@ pub struct GameJoinedMessage {
 #[derive(Serialize, Deserialize, Clone)]
 pub struct PlayerJoinedMessage {
     pub id: String,
+    pub player_id: String,
     pub username: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct GameStartedMessage {
     // TODO: Add necessary attributes
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct LeaderboardUpdateMessage {
+    pub players: Vec<PlayerLeaderboardModel>,
 }
