@@ -1,4 +1,10 @@
 #[derive(Clone)]
+pub struct Notification {
+    pub notification_type: NotificationType,
+    pub message: String,
+}
+
+#[derive(Clone)]
 pub struct NotificationData {
     pub id: usize,
     pub notification_type: NotificationType,

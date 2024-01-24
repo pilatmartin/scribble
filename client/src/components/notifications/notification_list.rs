@@ -1,8 +1,6 @@
 use crate::{
-    components::notifications::notification::Notification,
-    constants::SIGNAL_ACCESS_ERROR,
-    models::notification::{NotificationData, NotificationType},
-    types::ConnectionErrorSignal,
+    components::notifications::notification::Notification, constants::SIGNAL_ACCESS_ERROR,
+    models::notification::NotificationData, types::NotificationSignal,
 };
 use leptos::*;
 use rand::Rng;
@@ -11,15 +9,15 @@ use rand::Rng;
 pub fn NotificationList() -> impl IntoView {
     let (notifications, set_notifications) = create_signal::<Vec<NotificationData>>(Vec::new());
 
-    let (connection_error, _) = use_context::<ConnectionErrorSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let (notification, _) = use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
 
     create_effect(move |_| {
-        if let Some(error) = connection_error() {
+        if let Some(notification) = notification() {
             set_notifications.update(|notifications| {
                 notifications.push(NotificationData {
                     id: rand::thread_rng().gen_range(0..100),
-                    notification_type: NotificationType::Error,
-                    message: error,
+                    notification_type: notification.notification_type,
+                    message: notification.message,
                 })
             });
         }

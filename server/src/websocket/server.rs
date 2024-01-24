@@ -208,6 +208,14 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                     player_message_wrapper.game_code,
                 );
             }
+            PlayerToServerMessage::IngressChat(ingress_chat_message) => {
+                if let Some(game) = self.game_by_code(player_message_wrapper.game_code) {
+                    game.handle_chat_message(
+                        player_message_wrapper.player_id,
+                        ingress_chat_message,
+                    );
+                }
+            }
         }
     }
 }

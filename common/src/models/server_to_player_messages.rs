@@ -34,3 +34,10 @@ pub struct GameStartedMessage {
 pub struct LeaderboardUpdateMessage {
     pub players: Vec<PlayerLeaderboardModel>,
 }
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct EgressChatMessage {
+    pub id: String,
+    pub from: String,
+    pub text: String,
+}

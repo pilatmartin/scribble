@@ -1,8 +1,10 @@
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
-    PlayerJoinedMessage, PlayerLeftMessage,
+    EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
+    LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
 };
 use leptos::{ReadSignal, WriteSignal};
+
+use crate::models::notification::Notification;
 
 pub type GameCreatedMessageSignal = (
     ReadSignal<Option<GameCreatedMessage>>,
@@ -34,14 +36,12 @@ pub type LeaderboardUpdateMessageSignal = (
     WriteSignal<Option<LeaderboardUpdateMessage>>,
 );
 
-pub type ConnectionError = String;
-pub type ConnectionErrorSignal = (
-    ReadSignal<Option<ConnectionError>>,
-    WriteSignal<Option<ConnectionError>>,
+pub type EgressChatMessageSignal = (
+    ReadSignal<Option<EgressChatMessage>>,
+    WriteSignal<Option<EgressChatMessage>>,
 );
 
-pub type ErrorMessage = String;
-pub type ErrorMessageSignal = (
-    ReadSignal<Option<ErrorMessage>>,
-    WriteSignal<Option<ErrorMessage>>,
+pub type NotificationSignal = (
+    ReadSignal<Option<Notification>>,
+    WriteSignal<Option<Notification>>,
 );
