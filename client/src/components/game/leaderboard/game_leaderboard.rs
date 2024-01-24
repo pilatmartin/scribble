@@ -1,19 +1,36 @@
+use crate::{
+    constants::{DEFAULT_ID, SIGNAL_ACCESS_ERROR},
+    types::{LeaderboardUpdateMessageSignal, PlayerJoinedMessageSignal},
+};
+
 use super::player_card::PlayerCard;
-use crate::models::player::PlayerLeaderboardModel;
+use common::models::player::PlayerLeaderboardModel;
 use leptos::*;
 
 #[component]
 pub fn Leaderboard() -> impl IntoView {
-    // TODO with real data
-    let initial_players: Vec<PlayerLeaderboardModel> = (0..9)
-        .map(|i| PlayerLeaderboardModel {
-            name: format!("Player{}", i),
-            score: 0,
-            position: i + 1,
-        })
-        .collect();
+    let (players, set_players) = create_signal::<Vec<PlayerLeaderboardModel>>(Vec::new());
+    let (my_id, set_my_id) = create_signal(DEFAULT_ID.to_string());
 
-    let (players, set_players) = create_signal(initial_players);
+    let (leaderboard_update_message, _) =
+        use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(leaderboard_update_message) = leaderboard_update_message.get() {
+            set_players.set(leaderboard_update_message.players);
+        }
+    });
+
+    let (player_joined_message, _) =
+        use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(player_joined_message) = player_joined_message.get() {
+            if my_id.get() == DEFAULT_ID {
+                set_my_id.set(player_joined_message.player_id);
+            }
+        }
+    });
 
     view! {
         <div class="xl:w-1/4 bg-white rounded-lg order-3 xl:order-1">
@@ -21,9 +38,9 @@ pub fn Leaderboard() -> impl IntoView {
             <ul class="h-52 xl:h-[540px] overflow-y-auto">
                 <For
                     each=players
-                    key=|player| player.clone().name
+                    key=|player| player.clone().id
                     children=move |player| {
-                        view! { <PlayerCard player=player/> }
+                        view! { <PlayerCard player=player my_id=my_id/> }
                     }
                 />
 
