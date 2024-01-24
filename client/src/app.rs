@@ -1,6 +1,7 @@
 use crate::pages::home::HomePage;
 use crate::types::ErrorMessage;
 use crate::{pages::game::GamePage, types::ConnectionError};
+use common::models::player_to_server_messages::CanvasUpdateMessage;
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,
@@ -19,6 +20,7 @@ pub fn App() -> impl IntoView {
     provide_context(create_signal::<Option<PlayerLeftMessage>>(None));
     provide_context(create_signal::<Option<PlayerJoinedMessage>>(None));
     provide_context(create_signal::<Option<LeaderboardUpdateMessage>>(None));
+    provide_context(create_signal::<Option<CanvasUpdateMessage>>(None));
     provide_context(create_signal::<Option<ConnectionError>>(None));
     provide_context(create_signal::<Option<ErrorMessage>>(None));
 

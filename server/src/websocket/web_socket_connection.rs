@@ -4,8 +4,8 @@ use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
 use actix::{Actor, Addr, Running, StreamHandler};
 use actix::{AsyncContext, Handler};
-use actix_web_actors::ws::Message::Text;
-use actix_web_actors::ws::{self, CloseReason};
+use actix_web_actors::ws::{self, Message::Text};
+use std::fmt::Debug;
 use std::time::Instant;
 use uuid::Uuid;
 
@@ -102,7 +102,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WebSocketConnecti
                 ctx.close(reason);
                 ctx.stop();
             }
-            Ok(ws::Message::Continuation(_)) => ctx.stop(),
+            Ok(ws::Message::Continuation(data)) => println!("{:?}", data),
             Ok(ws::Message::Nop) => (),
             Ok(Text(player_message_str)) => {
                 self.server_addr.do_send(PlayerToServerMessageWrapper {

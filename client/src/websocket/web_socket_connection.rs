@@ -2,7 +2,7 @@ use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
 use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
 
-use crate::{models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage}, types::{ConnectionErrorSignal, ErrorMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, LeaderboardUpdateMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
+use crate::{models::{messages::ServerToPlayerMessage, messages::PlayerToServerMessage}, types::{CanvasUpdateMessageSignal, ConnectionErrorSignal, ErrorMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, LeaderboardUpdateMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -52,6 +52,7 @@ impl WebSocketConnection {
         let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_left_setter) = use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, leaderboard_update_setter) = use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, canvas_update_setter) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, error_setter) = use_context::<ErrorMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         match server_message {
             ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
@@ -60,8 +61,8 @@ impl WebSocketConnection {
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerLeft(message) => player_left_setter(Some(message)),
             ServerToPlayerMessage::LeaderboardUpdate(message) => leaderboard_update_setter(Some(message)),
+            ServerToPlayerMessage::CanvasUpdate(message) => canvas_update_setter(Some(message)),
             ServerToPlayerMessage::Error(message) => error_setter(Some(message)),
-
         }
     }
 

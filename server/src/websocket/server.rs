@@ -3,6 +3,7 @@ use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
 use common::models::player::PlayerLeaderboardModel;
+use common::models::player_to_server_messages::CanvasUpdateMessage;
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,
@@ -206,6 +207,13 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                 self.send_message_to_all_in_game(
                     &ServerToPlayerMessage::GameStarted(GameStartedMessage {}),
                     player_message_wrapper.game_code,
+                );
+            }
+            PlayerToServerMessage::CanvasUpdate(message) => {
+                self.send_message_to_all_in_game_but(
+                    &ServerToPlayerMessage::CanvasUpdate(message),
+                    player_message_wrapper.game_code,
+                    &player_message_wrapper.player_id,
                 );
             }
         }

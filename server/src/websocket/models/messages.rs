@@ -1,5 +1,5 @@
 use actix::Message;
-use common::models::player_to_server_messages::StartGameMessage;
+use common::models::player_to_server_messages::{CanvasUpdateMessage, StartGameMessage};
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameStartedMessage, LeaderboardUpdateMessage, PlayerLeftMessage,
 };
@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 #[rtype(result = "()")]
 pub enum PlayerToServerMessage {
     StartGame(StartGameMessage),
+    CanvasUpdate(CanvasUpdateMessage),
 }
 
 #[derive(Serialize, Deserialize, Message, Clone)]
@@ -21,5 +22,6 @@ pub enum ServerToPlayerMessage {
     PlayerJoined(PlayerJoinedMessage),
     GameStarted(GameStartedMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
+    CanvasUpdate(CanvasUpdateMessage),
     Error(String),
 }

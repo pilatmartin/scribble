@@ -34,3 +34,8 @@ pub struct GameStartedMessage {
 pub struct LeaderboardUpdateMessage {
     pub players: Vec<PlayerLeaderboardModel>,
 }
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct CanvasUpdateMessage {
+    pub canvas: Vec<u8>,
+}
