@@ -6,7 +6,7 @@ use leptos_router::{use_navigate, NavigateOptions};
 use crate::{
     components::notifications::notification_list::NotificationList,
     constants::{GAME_CODE_INPUT_ACCESS_ERROR, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
-    types::{GameCreatedMessageSignal, GameJoinedMessageSignal},
+    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, ShowGameSignal},
     utils::validators::{validate_game_code, validate_username},
     websocket::web_socket_connection::WebSocketConnection,
 };
@@ -83,8 +83,11 @@ pub fn HomeForm() -> impl IntoView {
         use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
     let nav_clone = navigate.clone();
 
+    let (_, set_show_game) = use_context::<ShowGameSignal>().expect(SIGNAL_ACCESS_ERROR);
+
     create_effect(move |_| {
         if game_joined_message.get().is_some() {
+            set_show_game.set(true);
             nav_clone.borrow()("game", NavigateOptions::default());
         }
     });
@@ -94,6 +97,7 @@ pub fn HomeForm() -> impl IntoView {
 
     create_effect(move |_| {
         if game_created_message.get().is_some() {
+            set_show_game.set(true);
             navigate.clone().borrow()("game", NavigateOptions::default());
         }
     });

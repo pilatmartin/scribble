@@ -2,6 +2,7 @@ use std::{rc::Rc, cell::RefCell};
 
 use common::models::player_to_server_messages::StartGameMessage;
 use leptos::*;
+use leptos_router::{use_navigate, NavigateOptions};
 
 use crate::{
     components::{
@@ -12,7 +13,7 @@ use crate::{
         overlay::Overlay,
     },
     constants::SIGNAL_ACCESS_ERROR,
-    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal}, websocket::web_socket_connection::WebSocketConnection, models::messages::PlayerToServerMessage,
+    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, ShowGameSignal}, websocket::web_socket_connection::WebSocketConnection, models::messages::PlayerToServerMessage,
 };
 
 #[component]
@@ -20,6 +21,15 @@ pub fn GamePage() -> impl IntoView {
     let (overlay_shown, set_overlay_shown) = create_signal(true);
     let (start_game_disabled, set_start_game_disabled) = create_signal(true);
     let (game_code, set_game_code) = create_signal::<u16>(0);
+    let navigate = use_navigate();
+
+    let (show_game, _) = use_context::<ShowGameSignal>().expect(SIGNAL_ACCESS_ERROR);
+    
+    create_effect(move |_| {
+        if !show_game(){
+            navigate("", NavigateOptions::default());
+        }
+    });
 
     let on_start_game_click = move || {
         set_overlay_shown(false);
