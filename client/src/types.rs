@@ -1,6 +1,6 @@
-use common::models::{
-    bidirectional_messages::CanvasUpdateMessage,
-    server_to_player_messages::{
+use common::models::messages::{
+    bidirectional::CanvasUpdateMessage,
+    server_to_player::{
         EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
         LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
     },

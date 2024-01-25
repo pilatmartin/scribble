@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::canvas::Path;
+use crate::models::canvas::Path;
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct CanvasUpdateMessage {

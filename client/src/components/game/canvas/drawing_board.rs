@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use common::models::{canvas::{Path, Point}, bidirectional_messages::CanvasUpdateMessage};
+use common::models::{canvas::{Path, Point}, messages::bidirectional::CanvasUpdateMessage};
 use leptos::*;
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d,  MouseEvent};

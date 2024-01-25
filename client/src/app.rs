@@ -1,8 +1,8 @@
 use crate::models::notification::Notification;
 use crate::pages::game::GamePage;
 use crate::pages::home::HomePage;
-use common::models::bidirectional_messages::CanvasUpdateMessage;
-use common::models::server_to_player_messages::{
+use common::models::messages::bidirectional::CanvasUpdateMessage;
+use common::models::messages::server_to_player::{
     EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
     LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
 };

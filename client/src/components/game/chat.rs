@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use common::models::player_to_server_messages::IngressChatMessage;
+use common::models::messages::player_to_server::IngressChatMessage;
 use leptos::*;
 use web_sys::SubmitEvent;
 
@@ -107,7 +107,7 @@ pub fn Chat() -> impl IntoView {
                     placeholder="Type your message"
                     maxlength=PLAYER_MESSAGE_MAX_LENGTH
                 />
-                <button class="btn btn-primary mr-2 mb-2 ml-2" type="submit">
+                <button class="mb-2 ml-2 mr-2 btn btn-primary" type="submit">
                     Send
                 </button>
             </form>

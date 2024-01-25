@@ -2,11 +2,11 @@ use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
-use common::models::player::PlayerLeaderboardModel;
-use common::models::server_to_player_messages::{
+use common::models::messages::server_to_player::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,
 };
+use common::models::player::PlayerLeaderboardModel;
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
