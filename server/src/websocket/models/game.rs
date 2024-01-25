@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use common::models::player_to_server_messages::IngressChatMessage;
+use common::models::server_to_player_messages::EgressChatMessage;
 use uuid::Uuid;
 
 use super::messages::ServerToPlayerMessage;
@@ -17,6 +19,20 @@ impl Game {
             code,
             players: HashSet::new(),
         }
+    }
+
+    pub fn handle_chat_message(&self, from_id: Uuid, message: IngressChatMessage) {
+        let Some(player) = self.get_player_by_id(from_id) else {
+            return;
+        };
+
+        // TODO: Add guess handling
+
+        self.send_message_to_all(&ServerToPlayerMessage::EgressChat(EgressChatMessage {
+            id: Uuid::new_v4().to_string(),
+            from: player.username.clone(),
+            text: message.text,
+        }))
     }
 
     pub fn send_message_to_all(&self, message: &ServerToPlayerMessage) {
@@ -38,6 +54,10 @@ impl Game {
             .for_each(|player| {
                 Player::send_message(message, &player.mailbox);
             });
+    }
+
+    fn get_player_by_id(&self, player_id: Uuid) -> Option<&Player> {
+        self.players.iter().find(|&player| player.id == player_id)
     }
 }
 

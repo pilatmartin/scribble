@@ -7,3 +7,4 @@ pub const NOTIFICATION_LENGTH: Duration = Duration::from_millis(5000);
 pub const DEFAULT_ID: &str = "0";
 pub const CANVAS_WIDTH: f64 = 800.0;
 pub const CANVAS_HEIGHT: f64 = 600.0;
+pub const PLAYER_MESSAGE_MAX_LENGTH: usize = 100;

@@ -5,7 +5,6 @@ use actix::{fut, ActorContext, ActorFuture, WrapFuture};
 use actix::{Actor, Addr, Running, StreamHandler};
 use actix::{AsyncContext, Handler};
 use actix_web_actors::ws::{self, Message::Text};
-use std::fmt::Debug;
 use std::time::Instant;
 use uuid::Uuid;
 

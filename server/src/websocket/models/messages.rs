@@ -1,8 +1,9 @@
 use actix::Message;
 use common::models::bidirectional_messages::CanvasUpdateMessage;
-use common::models::player_to_server_messages::StartGameMessage;
+use common::models::player_to_server_messages::{IngressChatMessage, StartGameMessage};
 use common::models::server_to_player_messages::{
-    GameCreatedMessage, GameStartedMessage, LeaderboardUpdateMessage, PlayerLeftMessage,
+    EgressChatMessage, GameCreatedMessage, GameStartedMessage, LeaderboardUpdateMessage,
+    PlayerLeftMessage,
 };
 use common::models::server_to_player_messages::{GameJoinedMessage, PlayerJoinedMessage};
 use serde::{Deserialize, Serialize};
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 pub enum PlayerToServerMessage {
     StartGame(StartGameMessage),
     CanvasUpdate(CanvasUpdateMessage),
+    IngressChat(IngressChatMessage),
 }
 
 #[derive(Serialize, Deserialize, Message, Clone)]
@@ -24,5 +26,6 @@ pub enum ServerToPlayerMessage {
     GameStarted(GameStartedMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
     CanvasUpdate(CanvasUpdateMessage),
+    EgressChat(EgressChatMessage),
     Error(String),
 }

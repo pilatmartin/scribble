@@ -1,11 +1,13 @@
 use common::models::{
     bidirectional_messages::CanvasUpdateMessage,
     server_to_player_messages::{
-        GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
-        PlayerJoinedMessage, PlayerLeftMessage,
+        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
+        LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
     },
 };
 use leptos::{ReadSignal, WriteSignal};
+
+use crate::models::notification::Notification;
 
 pub type Signal<T> = (ReadSignal<T>, WriteSignal<T>);
 
@@ -23,8 +25,8 @@ pub type LeaderboardUpdateMessageSignal = Signal<Option<LeaderboardUpdateMessage
 
 pub type CanvasUpdateMessageSignal = Signal<Option<CanvasUpdateMessage>>;
 
-pub type ConnectionError = String;
-pub type ConnectionErrorSignal = Signal<Option<ConnectionError>>;
+pub type EgressChatMessageSignal = Signal<Option<EgressChatMessage>>;
 
-pub type ErrorMessage = String;
-pub type ErrorMessageSignal = Signal<Option<ErrorMessage>>;
+pub type NotificationSignal = Signal<Option<Notification>>;
+
+pub type ShowGameSignal = Signal<bool>;
