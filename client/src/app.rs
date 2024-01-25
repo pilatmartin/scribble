@@ -13,6 +13,7 @@ use leptos_router::*;
 pub fn App() -> impl IntoView {
     provide_meta_context();
 
+    provide_context(create_signal::<bool>(false));
     provide_context(create_signal::<Option<GameCreatedMessage>>(None));
     provide_context(create_signal::<Option<GameJoinedMessage>>(None));
     provide_context(create_signal::<Option<GameStartedMessage>>(None));

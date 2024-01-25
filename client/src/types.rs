@@ -45,3 +45,5 @@ pub type NotificationSignal = (
     ReadSignal<Option<Notification>>,
     WriteSignal<Option<Notification>>,
 );
+
+pub type ShowGameSignal = (ReadSignal<bool>, WriteSignal<bool>);
