@@ -1,5 +1,6 @@
 use actix::Message;
-use common::models::player_to_server_messages::{CanvasUpdateMessage, StartGameMessage};
+use common::models::bidirectional_messages::CanvasUpdateMessage;
+use common::models::player_to_server_messages::StartGameMessage;
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameStartedMessage, LeaderboardUpdateMessage, PlayerLeftMessage,
 };

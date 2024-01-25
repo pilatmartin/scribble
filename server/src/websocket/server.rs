@@ -3,7 +3,6 @@ use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
 use common::models::player::PlayerLeaderboardModel;
-use common::models::player_to_server_messages::CanvasUpdateMessage;
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,

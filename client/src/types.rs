@@ -1,5 +1,5 @@
 use common::models::{
-    player_to_server_messages::CanvasUpdateMessage,
+    bidirectional_messages::CanvasUpdateMessage,
     server_to_player_messages::{
         GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
         PlayerJoinedMessage, PlayerLeftMessage,

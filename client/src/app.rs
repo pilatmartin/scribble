@@ -1,7 +1,7 @@
 use crate::pages::home::HomePage;
 use crate::types::ErrorMessage;
 use crate::{pages::game::GamePage, types::ConnectionError};
-use common::models::player_to_server_messages::CanvasUpdateMessage;
+use common::models::bidirectional_messages::CanvasUpdateMessage;
 use common::models::server_to_player_messages::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,
