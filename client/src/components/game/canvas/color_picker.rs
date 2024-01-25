@@ -4,8 +4,8 @@ use crate::components::icons::remove::RemoveIcon;
 
 #[component]
 pub fn ColorPicker<F>(
-    color_getter: ReadSignal<String>,
-    color_setter: WriteSignal<String>,
+    brush_color_getter: ReadSignal<String>,
+    brush_color_setter: WriteSignal<String>,
     brush_size_getter: ReadSignal<f64>,
     brush_size_setter: WriteSignal<f64>,
     on_clear: F,
@@ -32,7 +32,7 @@ where
         <div class="flex justify-between mt-1">
             <div
                 class="w-20 h-10 rounded-sm cursor-pointer hover:opacity-75"
-                style:background-color=move || color_getter.get()
+                style:background-color=move || brush_color_getter.get()
             ></div>
             <div class="flex gap-1">
                 <For
@@ -44,7 +44,7 @@ where
                             <button
                                 class="w-10 h-10 rounded-sm cursor-pointer hover:opacity-75 active:animate-ping"
                                 style:background-color=&color
-                                on:click=move |_| color_setter.set(color_clone.clone())
+                                on:click=move |_| brush_color_setter.set(color_clone.clone())
                             ></button>
                         }
                     }

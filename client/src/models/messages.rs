@@ -23,7 +23,7 @@ pub enum ServerToPlayerMessage {
     PlayerJoined(PlayerJoinedMessage),
     PlayerLeft(PlayerLeftMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
-    EgressChat(EgressChatMessage),
     CanvasUpdate(CanvasUpdateMessage),
+    EgressChat(EgressChatMessage),
     Error(String),
 }

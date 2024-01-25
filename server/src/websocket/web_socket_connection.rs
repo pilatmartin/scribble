@@ -101,7 +101,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WebSocketConnecti
                 ctx.close(reason);
                 ctx.stop();
             }
-            Ok(ws::Message::Continuation(data)) => println!("{:?}", data),
+            Ok(ws::Message::Continuation(_)) => ctx.stop(),
             Ok(ws::Message::Nop) => (),
             Ok(Text(player_message_str)) => {
                 self.server_addr.do_send(PlayerToServerMessageWrapper {

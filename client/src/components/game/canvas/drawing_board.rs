@@ -5,7 +5,7 @@ use leptos::*;
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d,  MouseEvent};
 
-use crate::{constants::{CANVAS_HEIGHT, CANVAS_WIDTH, SIGNAL_ACCESS_ERROR}, models::messages::PlayerToServerMessage, types::CanvasUpdateMessageSignal, websocket::web_socket_connection::WebSocketConnection};
+use crate::{constants::{CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR, DEFAULT_BRUSH_SIZE_PX, SIGNAL_ACCESS_ERROR}, models::messages::PlayerToServerMessage, types::CanvasUpdateMessageSignal, websocket::web_socket_connection::WebSocketConnection};
 
 use super::color_picker::ColorPicker;
 
@@ -13,13 +13,13 @@ use super::color_picker::ColorPicker;
 pub fn DrawingBoard() -> impl IntoView {
     let canvas_ref: NodeRef<html::Canvas> = create_node_ref();
     let (is_drawing_getter, is_drawing_setter) = create_signal(false);
-    let (color_getter, color_setter) = create_signal("black".to_string());
-    let (brush_size_getter, brush_size_setter) = create_signal(12f64);
+    let (brush_color_getter, brush_color_setter) = create_signal(DEFAULT_BRUSH_COLOR.to_string());
+    let (brush_size_getter, brush_size_setter) = create_signal(DEFAULT_BRUSH_SIZE_PX);
     let (canvas_update_getter, _) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
     let (canvas_path_getter, canvas_path_setter) = create_signal::<Vec<Point>>(vec![]);
 
     let set_style = move |context: &CanvasRenderingContext2d| {
-        let style = &JsValue::from_str(&color_getter.get_untracked());
+        let style = &JsValue::from_str(&brush_color_getter.get_untracked());
         context.set_stroke_style(style);
         context.set_fill_style(style);
         context.set_line_width(brush_size_getter.get_untracked());
@@ -73,7 +73,7 @@ pub fn DrawingBoard() -> impl IntoView {
         let message = CanvasUpdateMessage {
             path: Some(Path {
                 path,
-                style: color_getter.get_untracked(),
+                style: brush_color_getter.get_untracked(),
                 size: brush_size_getter.get_untracked(),
             }),
             clear: false,
@@ -119,7 +119,7 @@ pub fn DrawingBoard() -> impl IntoView {
         let message = CanvasUpdateMessage {
             path: Some(Path {
                 path,
-                style: color_getter.get_untracked(),
+                style: brush_color_getter.get_untracked(),
                 size: brush_size_getter.get_untracked(),
             }),
             clear: false,
@@ -178,7 +178,7 @@ pub fn DrawingBoard() -> impl IntoView {
                 return;
             };
 
-            color_setter.set_untracked(path.style);
+            brush_color_setter.set_untracked(path.style);
             brush_size_setter.set_untracked(path.size);
             set_style(&context);
 
@@ -199,12 +199,18 @@ pub fn DrawingBoard() -> impl IntoView {
         <div class="mx-auto">
             <canvas
                 id="drawingBoard"
-                width="800"
-                height="600"
+                width=CANVAS_WIDTH
+                height=CANVAS_HEIGHT
                 class="bg-white rounded-lg"
                 node_ref=canvas_ref
             ></canvas>
-            <ColorPicker color_getter color_setter brush_size_getter brush_size_setter on_clear/>
+            <ColorPicker
+                brush_color_getter
+                brush_color_setter
+                brush_size_getter
+                brush_size_setter
+                on_clear
+            />
         </div>
     }
 }
