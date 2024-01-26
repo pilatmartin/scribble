@@ -1,49 +1,32 @@
-use common::models::server_to_player_messages::{
-    EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
-    LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
+use common::models::messages::{
+    bidirectional::CanvasUpdateMessage,
+    server_to_player::{
+        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
+        LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
+    },
 };
 use leptos::{ReadSignal, WriteSignal};
 
 use crate::models::notification::Notification;
 
-pub type GameCreatedMessageSignal = (
-    ReadSignal<Option<GameCreatedMessage>>,
-    WriteSignal<Option<GameCreatedMessage>>,
-);
+pub type Signal<T> = (ReadSignal<T>, WriteSignal<T>);
 
-pub type GameJoinedMessageSignal = (
-    ReadSignal<Option<GameJoinedMessage>>,
-    WriteSignal<Option<GameJoinedMessage>>,
-);
+pub type GameCreatedMessageSignal = Signal<Option<GameCreatedMessage>>;
 
-pub type GameStartedMessageSignal = (
-    ReadSignal<Option<GameStartedMessage>>,
-    WriteSignal<Option<GameStartedMessage>>,
-);
+pub type GameJoinedMessageSignal = Signal<Option<GameJoinedMessage>>;
 
-pub type PlayerJoinedMessageSignal = (
-    ReadSignal<Option<PlayerJoinedMessage>>,
-    WriteSignal<Option<PlayerJoinedMessage>>,
-);
+pub type GameStartedMessageSignal = Signal<Option<GameStartedMessage>>;
 
-pub type PlayerLeftMessageSignal = (
-    ReadSignal<Option<PlayerLeftMessage>>,
-    WriteSignal<Option<PlayerLeftMessage>>,
-);
+pub type PlayerJoinedMessageSignal = Signal<Option<PlayerJoinedMessage>>;
 
-pub type LeaderboardUpdateMessageSignal = (
-    ReadSignal<Option<LeaderboardUpdateMessage>>,
-    WriteSignal<Option<LeaderboardUpdateMessage>>,
-);
+pub type PlayerLeftMessageSignal = Signal<Option<PlayerLeftMessage>>;
 
-pub type EgressChatMessageSignal = (
-    ReadSignal<Option<EgressChatMessage>>,
-    WriteSignal<Option<EgressChatMessage>>,
-);
+pub type LeaderboardUpdateMessageSignal = Signal<Option<LeaderboardUpdateMessage>>;
 
-pub type NotificationSignal = (
-    ReadSignal<Option<Notification>>,
-    WriteSignal<Option<Notification>>,
-);
+pub type CanvasUpdateMessageSignal = Signal<Option<CanvasUpdateMessage>>;
 
-pub type ShowGameSignal = (ReadSignal<bool>, WriteSignal<bool>);
+pub type EgressChatMessageSignal = Signal<Option<EgressChatMessage>>;
+
+pub type NotificationSignal = Signal<Option<Notification>>;
+
+pub type ShowGameSignal = Signal<bool>;

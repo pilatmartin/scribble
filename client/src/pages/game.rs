@@ -1,6 +1,6 @@
 use std::{rc::Rc, cell::RefCell};
 
-use common::models::player_to_server_messages::StartGameMessage;
+use common::models::messages::player_to_server::StartGameMessage;
 use leptos::*;
 use leptos_router::{use_navigate, NavigateOptions};
 
@@ -87,10 +87,10 @@ pub fn GamePage() -> impl IntoView {
     });
 
     view! {
-        <div class="flex flex-col min-w-fit w-2/3 gap-1 mx-auto mt-5">
-            <h1 class="text-4xl mb-5 mx-auto">Scribble - {game_code}</h1>
+        <div class="flex flex-col w-2/3 gap-1 mx-auto mt-5 min-w-fit">
+            <h1 class="mx-auto mb-5 text-4xl">Scribble - {game_code}</h1>
             <GameHeader/>
-            <div class="flex flex-col xl:flex-row gap-1 justify-center">
+            <div class="flex flex-col justify-center gap-1 xl:flex-row">
                 <Leaderboard/>
 
                 <div class="relative order-1 xl:order-2">

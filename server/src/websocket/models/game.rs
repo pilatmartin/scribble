@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use common::models::player_to_server_messages::IngressChatMessage;
-use common::models::server_to_player_messages::EgressChatMessage;
+use common::models::messages::player_to_server::IngressChatMessage;
+use common::models::messages::server_to_player::EgressChatMessage;
 use uuid::Uuid;
 
 use super::messages::ServerToPlayerMessage;

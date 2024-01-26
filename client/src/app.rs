@@ -1,7 +1,8 @@
 use crate::models::notification::Notification;
 use crate::pages::game::GamePage;
 use crate::pages::home::HomePage;
-use common::models::server_to_player_messages::{
+use common::models::messages::bidirectional::CanvasUpdateMessage;
+use common::models::messages::server_to_player::{
     EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
     LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
 };
@@ -20,6 +21,7 @@ pub fn App() -> impl IntoView {
     provide_context(create_signal::<Option<PlayerLeftMessage>>(None));
     provide_context(create_signal::<Option<PlayerJoinedMessage>>(None));
     provide_context(create_signal::<Option<LeaderboardUpdateMessage>>(None));
+    provide_context(create_signal::<Option<CanvasUpdateMessage>>(None));
     provide_context(create_signal::<Option<EgressChatMessage>>(None));
     provide_context(create_signal::<Option<Notification>>(None));
 

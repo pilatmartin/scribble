@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::player::PlayerLeaderboardModel;
+use crate::models::player::PlayerLeaderboardModel;
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct PlayerLeftMessage {

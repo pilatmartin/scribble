@@ -2,11 +2,11 @@ use crate::constants::{DEFAULT_GAME_CODE, GAME_CODE_MAX, GAME_CODE_MIN};
 use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
-use common::models::player::PlayerLeaderboardModel;
-use common::models::server_to_player_messages::{
+use common::models::messages::server_to_player::{
     GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
     PlayerJoinedMessage, PlayerLeftMessage,
 };
+use common::models::player::PlayerLeaderboardModel;
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -206,6 +206,13 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                 self.send_message_to_all_in_game(
                     &ServerToPlayerMessage::GameStarted(GameStartedMessage {}),
                     player_message_wrapper.game_code,
+                );
+            }
+            PlayerToServerMessage::CanvasUpdate(message) => {
+                self.send_message_to_all_in_game_but(
+                    &ServerToPlayerMessage::CanvasUpdate(message),
+                    player_message_wrapper.game_code,
+                    &player_message_wrapper.player_id,
                 );
             }
             PlayerToServerMessage::IngressChat(ingress_chat_message) => {
