@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use common::models::player_to_server_messages::IngressChatMessage;
+use common::models::messages::player_to_server::IngressChatMessage;
 use leptos::*;
 use web_sys::SubmitEvent;
 

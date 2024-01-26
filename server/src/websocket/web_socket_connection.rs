@@ -4,8 +4,7 @@ use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
 use actix::{Actor, Addr, Running, StreamHandler};
 use actix::{AsyncContext, Handler};
-use actix_web_actors::ws::Message::Text;
-use actix_web_actors::ws::{self, CloseReason};
+use actix_web_actors::ws::{self, Message::Text};
 use std::time::Instant;
 use uuid::Uuid;
 

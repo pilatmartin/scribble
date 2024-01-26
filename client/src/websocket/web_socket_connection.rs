@@ -2,7 +2,7 @@ use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
 use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
 
-use crate::{models::{messages::PlayerToServerMessage, messages::ServerToPlayerMessage, notification::{Notification, NotificationType}}, types::{ EgressChatMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}, constants::SIGNAL_ACCESS_ERROR};
+use crate::{constants::SIGNAL_ACCESS_ERROR, models::{messages::{PlayerToServerMessage, ServerToPlayerMessage}, notification::{Notification, NotificationType}}, types::{CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -52,6 +52,7 @@ impl WebSocketConnection {
         let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_left_setter) = use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, leaderboard_update_setter) = use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, canvas_update_setter) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, egress_chat_setter) = use_context::<EgressChatMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, notification_setter) = use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
 
@@ -62,6 +63,7 @@ impl WebSocketConnection {
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerLeft(message) => player_left_setter(Some(message)),
             ServerToPlayerMessage::LeaderboardUpdate(message) => leaderboard_update_setter(Some(message)),
+            ServerToPlayerMessage::CanvasUpdate(message) => canvas_update_setter(Some(message)),
             ServerToPlayerMessage::EgressChat(message) => egress_chat_setter(Some(message)),
             ServerToPlayerMessage::Error(message) => notification_setter(Some(Notification {
                 notification_type: NotificationType::Error,

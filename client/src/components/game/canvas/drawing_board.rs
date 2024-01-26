@@ -1,6 +1,11 @@
+use std::{cell::RefCell, rc::Rc};
+
+use common::models::{canvas::{Path, Point}, messages::bidirectional::CanvasUpdateMessage};
 use leptos::*;
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
-use web_sys::{CanvasRenderingContext2d, MouseEvent};
+use web_sys::{CanvasRenderingContext2d,  MouseEvent};
+
+use crate::{constants::{CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR, DEFAULT_BRUSH_SIZE_PX, SIGNAL_ACCESS_ERROR}, models::messages::PlayerToServerMessage, types::CanvasUpdateMessageSignal, websocket::web_socket_connection::WebSocketConnection};
 
 use super::color_picker::ColorPicker;
 
@@ -8,8 +13,19 @@ use super::color_picker::ColorPicker;
 pub fn DrawingBoard() -> impl IntoView {
     let canvas_ref: NodeRef<html::Canvas> = create_node_ref();
     let (is_drawing_getter, is_drawing_setter) = create_signal(false);
-    let (color_getter, color_setter) = create_signal("black".to_string());
-    let (brush_size_getter, brush_size_setter) = create_signal(("8px".to_string(), 8f64));
+    let (brush_color_getter, brush_color_setter) = create_signal(DEFAULT_BRUSH_COLOR.to_string());
+    let (brush_size_getter, brush_size_setter) = create_signal(DEFAULT_BRUSH_SIZE_PX);
+    let (canvas_update_getter, _) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let (canvas_path_getter, canvas_path_setter) = create_signal::<Vec<Point>>(vec![]);
+
+    let set_style = move |context: &CanvasRenderingContext2d| {
+        let style = &JsValue::from_str(&brush_color_getter.get_untracked());
+        context.set_stroke_style(style);
+        context.set_fill_style(style);
+        context.set_line_width(brush_size_getter.get_untracked());
+        context.set_line_cap("round");
+        context.set_line_join("round");
+    };
 
     let get_context = move || {
         let Ok(context_ok) = canvas_ref.get_untracked()?.get_context("2d") else {
@@ -20,15 +36,51 @@ pub fn DrawingBoard() -> impl IntoView {
             return None;
         };
 
-        let style = &JsValue::from_str(&color_getter.get_untracked());
-        context.set_stroke_style(style);
-        context.set_fill_style(style);
-        context.set_line_width(brush_size_getter.get_untracked().1);
-        context.set_line_cap("round");
-        context.set_line_join("round");
+        set_style(&context);
 
         Some(context)
     };
+
+    let clear_context = |context: &CanvasRenderingContext2d| {
+        context.clear_rect(0.0, 0.0, CANVAS_WIDTH, CANVAS_HEIGHT)
+    };
+
+    let send_canvas_update = move |message: CanvasUpdateMessage| {
+        let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
+        if let Some(ws) = ws.clone() {
+            spawn_local(async move {
+                match Rc::clone(&ws).borrow_mut().as_mut() {
+                    Some(ws) => {
+                        let _ = ws.send_message(PlayerToServerMessage::CanvasUpdate(message)).await;
+                    }
+                    None => logging::warn!("Websocket was not initialized"),
+                }
+            });
+        }
+    };
+
+    // send data after buffer is filled
+    create_effect(move |_| {
+        let path  = canvas_path_getter.get();
+
+        if path.len() < 10 {
+            return;
+        }
+
+        let path = canvas_path_getter.get_untracked();
+        canvas_path_setter.set_untracked(vec![]);
+
+        let message = CanvasUpdateMessage {
+            path: Some(Path {
+                path,
+                style: brush_color_getter.get_untracked(),
+                size: brush_size_getter.get_untracked(),
+            }),
+            clear: false,
+        };
+
+        send_canvas_update(message);
+    });
 
     let handle_mousedown = Closure::wrap(Box::new(move |event: MouseEvent| {
         let Some(context) = get_context() else {
@@ -52,21 +104,43 @@ pub fn DrawingBoard() -> impl IntoView {
             let x: f64 = event.offset_x().into();
             let y: f64 = event.offset_y().into();
 
+            canvas_path_setter.update(|path| path.push(Point {x, y}));
             context.line_to(x, y);
             context.stroke();
         }
     }) as Box<dyn FnMut(_)>);
 
-    let handle_mouseup_mouseleave = Closure::wrap(Box::new(move |_: MouseEvent| {
+    let handle_mouseup = Closure::wrap(Box::new(move |_: MouseEvent| {
         is_drawing_setter.set(false);
+
+        let path = canvas_path_getter.get_untracked();
+        canvas_path_setter.set_untracked(vec![]);
+
+        let message = CanvasUpdateMessage {
+            path: Some(Path {
+                path,
+                style: brush_color_getter.get_untracked(),
+                size: brush_size_getter.get_untracked(),
+            }),
+            clear: false,
+        };
+
+        send_canvas_update(message);
     }) as Box<dyn FnMut(_)>);
 
     let on_clear = move || {
         if let Some(context) = get_context() {
-            context.clear_rect(0.0, 0.0, 800.0, 600.0);
+            let message = CanvasUpdateMessage {
+                path: None,
+                clear: true,
+            };
+            
+            send_canvas_update(message);
+            clear_context(&context);
         };
     };
 
+    // register mouse events
     create_effect(move |_| {
         let Some(canvas) = canvas_ref.get_untracked() else {
             return;
@@ -83,26 +157,60 @@ pub fn DrawingBoard() -> impl IntoView {
         );
 
         let _ = canvas.add_event_listener_with_callback(
-            "mouseleave",
-            handle_mouseup_mouseleave.as_ref().unchecked_ref(),
-        );
-
-        let _ = canvas.add_event_listener_with_callback(
             "mouseup",
-            handle_mouseup_mouseleave.as_ref().unchecked_ref(),
+            handle_mouseup.as_ref().unchecked_ref(),
         );
+    });
+
+    // react to incoming canvas updates
+    create_effect(move |_| {
+        if let Some(canvas_data) = canvas_update_getter.get() {
+            let Some(context) = get_context() else {
+                return;
+            };
+
+            if canvas_data.clear {
+                clear_context(&context);
+                return;
+            }
+
+            let Some(path) = canvas_data.path else {
+                return;
+            };
+
+            brush_color_setter.set_untracked(path.style);
+            brush_size_setter.set_untracked(path.size);
+            set_style(&context);
+
+            if let Some(first_point) = path.path.first() {
+                context.move_to(first_point.x, first_point.y);
+            }
+
+            context.begin_path();
+            path.path.into_iter().for_each(|point| {
+                context.line_to(point.x, point.y);
+                context.stroke();
+            });
+            context.close_path();
+        }
     });
 
     view! {
         <div class="mx-auto">
             <canvas
                 id="drawingBoard"
-                width="800"
-                height="600"
+                width=CANVAS_WIDTH
+                height=CANVAS_HEIGHT
                 class="bg-white rounded-lg"
                 node_ref=canvas_ref
             ></canvas>
-            <ColorPicker color_getter color_setter brush_size_getter brush_size_setter on_clear/>
+            <ColorPicker
+                brush_color_getter
+                brush_color_setter
+                brush_size_getter
+                brush_size_setter
+                on_clear
+            />
         </div>
     }
 }
