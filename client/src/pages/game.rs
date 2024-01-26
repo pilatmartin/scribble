@@ -13,7 +13,7 @@ use crate::{
         overlay::Overlay,
     },
     constants::SIGNAL_ACCESS_ERROR,
-    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, ShowGameSignal}, websocket::web_socket_connection::WebSocketConnection, models::messages::PlayerToServerMessage,
+    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, ShowGameSignal}, websocket::web_socket_connection::WebSocketConnection, models::{button::ButtonData, messages::PlayerToServerMessage},
 };
 
 #[component]
@@ -21,15 +21,8 @@ pub fn GamePage() -> impl IntoView {
     let (overlay_shown, set_overlay_shown) = create_signal(true);
     let (start_game_disabled, set_start_game_disabled) = create_signal(true);
     let (game_code, set_game_code) = create_signal::<u16>(0);
-    let navigate = use_navigate();
 
-    let (show_game, _) = use_context::<ShowGameSignal>().expect(SIGNAL_ACCESS_ERROR);
-    
-    create_effect(move |_| {
-        if !show_game(){
-            navigate("", NavigateOptions::default());
-        }
-    });
+    let navigate = use_navigate();
 
     let on_start_game_click = move || {
         set_overlay_shown(false);
@@ -48,6 +41,14 @@ pub fn GamePage() -> impl IntoView {
             });
         }
     };
+
+    let overlay_buttons = vec![
+        ButtonData {
+            text: "Start game".to_string(),
+            on_click: on_start_game_click,
+            disabled: start_game_disabled,
+        },
+    ];
 
     let (game_created_message, _) =
         use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
@@ -77,6 +78,14 @@ pub fn GamePage() -> impl IntoView {
         }
     });
 
+    let (show_game, _) = use_context::<ShowGameSignal>().expect(SIGNAL_ACCESS_ERROR);
+    
+    create_effect(move |_| {
+        if !show_game(){
+            navigate("", NavigateOptions::default());
+        }
+    });
+
     view! {
         <div class="flex flex-col min-w-fit w-2/3 gap-1 mx-auto mt-5">
             <h1 class="text-4xl mb-5 mx-auto">Scribble - {game_code}</h1>
@@ -86,10 +95,9 @@ pub fn GamePage() -> impl IntoView {
 
                 <div class="relative order-1 xl:order-2">
                     <Overlay
-                        button_text=String::from("Start game!")
                         shown=overlay_shown
-                        on_button_click=on_start_game_click
-                        disabled=start_game_disabled
+                        buttons=overlay_buttons
+                        header="Wait for players or start the game!".to_string()
                     />
                     <DrawingBoard/>
                 </div>

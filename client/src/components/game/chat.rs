@@ -107,7 +107,7 @@ pub fn Chat() -> impl IntoView {
                     placeholder="Type your message"
                     maxlength=PLAYER_MESSAGE_MAX_LENGTH
                 />
-                <button class="btn btn-primary mr-2 mb-2 ml-2" type="submit">
+                <button class="btn btn-primary mr-2 mb-2 ml-2 text-lg" type="submit">
                     Send
                 </button>
             </form>
