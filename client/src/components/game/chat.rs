@@ -1,9 +1,11 @@
 use std::{cell::RefCell, rc::Rc};
 
 use common::models::messages::player_to_server::IngressChatMessage;
+use common::models::messages::server_to_player::{EgressChatMessage, GuessResult};
 use leptos::*;
 use web_sys::SubmitEvent;
 
+use crate::models::player::MessageColor;
 use crate::{
     constants::{PLAYER_MESSAGE_MAX_LENGTH, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
     models::{messages::PlayerToServerMessage, player::PlayerChatMessageModel},
@@ -55,8 +57,9 @@ pub fn Chat() -> impl IntoView {
             set_messages.update(|messages| {
                 messages.push(PlayerChatMessageModel {
                     id: player_joined_message.id,
-                    message: format!("Player '{}' just joined!", player_joined_message.username),
                     name: "Server".to_string(),
+                    message: format!("Player '{}' just joined!", player_joined_message.username),
+                    color: MessageColor::Green,
                 })
             });
         }
@@ -72,6 +75,7 @@ pub fn Chat() -> impl IntoView {
                     id: player_left_message.id,
                     message: format!("Player '{}' just left!", player_left_message.username),
                     name: "Server".to_string(),
+                    color: MessageColor::Red,
                 })
             });
         }
@@ -85,8 +89,13 @@ pub fn Chat() -> impl IntoView {
             set_messages.update(|messages| {
                 messages.push(PlayerChatMessageModel {
                     id: egress_chat_message.id,
-                    message: egress_chat_message.text,
                     name: egress_chat_message.from,
+                    message: egress_chat_message.text,
+                    color: match egress_chat_message.guess_result {
+                        GuessResult::Correct => MessageColor::Green,
+                        GuessResult::AlmostCorrect => MessageColor::Blue,
+                        GuessResult::Incorrect => MessageColor::Black,
+                    },
                 })
             });
         }
@@ -99,7 +108,8 @@ pub fn Chat() -> impl IntoView {
                     each=move || messages.get().clone()
                     key=|message| message.id.clone()
                     children=move |message| {
-                        view! { <li class="p-2">{message.name} : {message.message}</li> }
+                        let color = message.color.to_string();
+                        view! { <li class="p-2" style=format!("color:{color}")>{message.name} : {message.message}</li> }
                     }
                 />
 
