@@ -1,8 +1,19 @@
 use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
-use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
+use reqwasm::websocket::{events::CloseEvent, futures::WebSocket, Message, WebSocketError};
 
-use crate::{constants::SIGNAL_ACCESS_ERROR, models::{messages::{PlayerToServerMessage, ServerToPlayerMessage}, notification::{Notification, NotificationType}}, types::{CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal, PickWordMessageSignal}};
+use crate::{
+    constants::SIGNAL_ACCESS_ERROR,
+    models::{
+        messages::{PlayerToServerMessage, ServerToPlayerMessage},
+        notification::{Notification, NotificationType},
+    },
+    types::{
+        CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal,
+        GameJoinedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal,
+        PickWordMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal,
+    },
+};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -17,7 +28,10 @@ impl Default for WebSocketConnection {
 impl WebSocketConnection {
     pub fn new(game_code: Option<String>, username: String) -> WebSocketConnection {
         let url = if let Some(game_code) = game_code {
-            format!("ws://127.0.0.1:8000/game/join?username={}&game_code={}", username, game_code)
+            format!(
+                "ws://127.0.0.1:8000/game/join?username={}&game_code={}",
+                username, game_code
+            )
         } else {
             format!("ws://127.0.0.1:8000/game/create?username={}", username)
         };
@@ -34,27 +48,39 @@ impl WebSocketConnection {
                 match msg {
                     Ok(Message::Text(message)) => Self::handle_server_message(message),
                     Ok(_) => panic!("WebSocket message is not in TEXT format"),
-                    Err(WebSocketError::ConnectionClose(close_event)) => Self::handle_connection_error(close_event),
+                    Err(WebSocketError::ConnectionClose(close_event)) => {
+                        Self::handle_connection_error(close_event)
+                    }
                     Err(err) => logging::error!("Close reason? {}", err.to_string()),
                 }
-            } 
+            }
         });
 
         WebSocketConnection { writer }
     }
 
     fn handle_server_message(server_message_json: String) {
-        let server_message: ServerToPlayerMessage = serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
+        let server_message: ServerToPlayerMessage =
+            serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
 
-        let (_, game_create_setter) = use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, game_join_setter) = use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, pick_word_setter) = use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, player_left_setter) = use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, leaderboard_update_setter) = use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, canvas_update_setter) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, egress_chat_setter) = use_context::<EgressChatMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, notification_setter) = use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, game_create_setter) =
+            use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, game_join_setter) =
+            use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, pick_word_setter) =
+            use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, player_join_setter) =
+            use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, player_left_setter) =
+            use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, leaderboard_update_setter) =
+            use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, canvas_update_setter) =
+            use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, egress_chat_setter) =
+            use_context::<EgressChatMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, notification_setter) =
+            use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
 
         match server_message {
             ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
@@ -62,18 +88,21 @@ impl WebSocketConnection {
             ServerToPlayerMessage::PickWord(message) => pick_word_setter(Some(message)),
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerLeft(message) => player_left_setter(Some(message)),
-            ServerToPlayerMessage::LeaderboardUpdate(message) => leaderboard_update_setter(Some(message)),
+            ServerToPlayerMessage::LeaderboardUpdate(message) => {
+                leaderboard_update_setter(Some(message))
+            }
             ServerToPlayerMessage::CanvasUpdate(message) => canvas_update_setter(Some(message)),
             ServerToPlayerMessage::EgressChat(message) => egress_chat_setter(Some(message)),
             ServerToPlayerMessage::Error(message) => notification_setter(Some(Notification {
                 notification_type: NotificationType::Error,
-                message
+                message,
             })),
         }
     }
 
     fn handle_connection_error(error: CloseEvent) {
-        let (_, notification_setter) = use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, notification_setter) =
+            use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
         notification_setter(Some(Notification {
             message: error.reason,
             notification_type: NotificationType::Error,
@@ -81,8 +110,9 @@ impl WebSocketConnection {
     }
 
     pub async fn send_message(&mut self, player_message: PlayerToServerMessage) {
-        let player_message_json = serde_json::to_string(&player_message).expect("Could not deserialize message"); // TODO: Improve error handling
-        
+        let player_message_json =
+            serde_json::to_string(&player_message).expect("Could not deserialize message"); // TODO: Improve error handling
+
         self.writer
             .send(Message::Text(player_message_json))
             .await

@@ -1,0 +1,70 @@
+# Image containing the required runtimes:
+    # Rust , nightly channel
+    # Node (21.6.0)
+image: quay.io/xkridl/node_with_rustup:1.0
+
+default:
+    tags:
+        - shared-fi
+
+cache: &global_cache
+    policy: pull-push
+    unprotect: true  # Topic branches are unprotected
+    untracked: true  # All the dependencies are untracked, e.g. node_module/ for npm
+    when: on_success
+    paths:
+        - "/app/client/node_modules"     # Local npm dependencies
+        - "/usr/local/lib/node_modules"  # Global npm dependencies
+        - "/root/.cargo/registry"        # Cargo dependencies
+
+stages:
+    - build
+    - test
+
+build-server:
+    stage: build
+    rules:
+        - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+          when: always
+        - when: never
+    cache:
+        <<: *global_cache
+    script:
+        - cd server
+        - cargo build
+    artifacts:
+        untracked: false
+        when: on_success
+        expire_in: 1 days
+        paths:
+            - "/app/target/server"
+
+build-client:
+    stage: build
+    rules:
+        - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+          when: always
+        - when: never
+    cache:
+        <<: *global_cache
+    script:
+        - cd client
+        - cargo install trunk
+        - npm install
+        - trunk build
+    artifacts:
+        untracked: false
+        when: on_success
+        expire_in: 1 days
+        paths:
+            - ""
+
+cargo_fmt_lint:
+    stage: test
+    rules:
+        - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+          when: always
+        - when: never
+    script:
+        - cargo-fmt --check
+
