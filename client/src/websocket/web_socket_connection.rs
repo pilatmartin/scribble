@@ -2,7 +2,7 @@ use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
 use reqwasm::websocket::{futures::WebSocket, Message, WebSocketError, events::CloseEvent};
 
-use crate::{constants::SIGNAL_ACCESS_ERROR, models::{messages::{PlayerToServerMessage, ServerToPlayerMessage}, notification::{Notification, NotificationType}}, types::{CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}};
+use crate::{constants::SIGNAL_ACCESS_ERROR, models::{messages::{PlayerToServerMessage, ServerToPlayerMessage}, notification::{Notification, NotificationType}}, types::{CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal, GameJoinedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal, PickWordMessageSignal}};
 
 pub struct WebSocketConnection {
     writer: SplitSink<WebSocket, Message>,
@@ -48,7 +48,7 @@ impl WebSocketConnection {
 
         let (_, game_create_setter) = use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, game_join_setter) = use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-        let (_, game_started_setter) = use_context::<GameStartedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, pick_word_setter) = use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_join_setter) = use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_left_setter) = use_context::<PlayerLeftMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, leaderboard_update_setter) = use_context::<LeaderboardUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
@@ -59,7 +59,7 @@ impl WebSocketConnection {
         match server_message {
             ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
             ServerToPlayerMessage::GameJoined(message) => game_join_setter(Some(message)),
-            ServerToPlayerMessage::GameStarted(message) => game_started_setter(Some(message)),
+            ServerToPlayerMessage::PickWord(message) => pick_word_setter(Some(message)),
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerLeft(message) => player_left_setter(Some(message)),
             ServerToPlayerMessage::LeaderboardUpdate(message) => leaderboard_update_setter(Some(message)),

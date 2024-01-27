@@ -3,8 +3,8 @@ use crate::pages::game::GamePage;
 use crate::pages::home::HomePage;
 use common::models::messages::bidirectional::CanvasUpdateMessage;
 use common::models::messages::server_to_player::{
-    EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
-    LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
+    EgressChatMessage, GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage,
+    PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
 };
 use leptos::*;
 use leptos_meta::*;
@@ -17,7 +17,7 @@ pub fn App() -> impl IntoView {
     provide_context(create_signal::<bool>(false));
     provide_context(create_signal::<Option<GameCreatedMessage>>(None));
     provide_context(create_signal::<Option<GameJoinedMessage>>(None));
-    provide_context(create_signal::<Option<GameStartedMessage>>(None));
+    provide_context(create_signal::<Option<PickWordMessage>>(None));
     provide_context(create_signal::<Option<PlayerLeftMessage>>(None));
     provide_context(create_signal::<Option<PlayerJoinedMessage>>(None));
     provide_context(create_signal::<Option<LeaderboardUpdateMessage>>(None));

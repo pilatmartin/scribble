@@ -1,10 +1,10 @@
 use actix::Message;
 use common::models::messages::{
     bidirectional::CanvasUpdateMessage,
-    player_to_server::{IngressChatMessage, StartGameMessage},
+    player_to_server::{IngressChatMessage, StartGameMessage, WordPickedMessage},
     server_to_player::{
-        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, GameStartedMessage,
-        LeaderboardUpdateMessage, PlayerJoinedMessage, PlayerLeftMessage,
+        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage,
+        PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,7 @@ pub enum PlayerToServerMessage {
     StartGame(StartGameMessage),
     CanvasUpdate(CanvasUpdateMessage),
     IngressChat(IngressChatMessage),
+    WordPicked(WordPickedMessage),
 }
 
 #[derive(Serialize, Deserialize, Message, Clone)]
@@ -24,7 +25,7 @@ pub enum ServerToPlayerMessage {
     GameCreated(GameCreatedMessage),
     GameJoined(GameJoinedMessage),
     PlayerJoined(PlayerJoinedMessage),
-    GameStarted(GameStartedMessage),
+    PickWord(PickWordMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
     CanvasUpdate(CanvasUpdateMessage),
     EgressChat(EgressChatMessage),
