@@ -1,6 +1,6 @@
 use std::{rc::Rc, cell::RefCell};
 
-use common::models::messages::player_to_server::StartGameMessage;
+use common::models::messages::player_to_server::{StartGameMessage, WordPickedMessage};
 use leptos::*;
 use leptos_router::{use_navigate, NavigateOptions};
 
@@ -13,20 +13,20 @@ use crate::{
         overlay::Overlay,
     },
     constants::SIGNAL_ACCESS_ERROR,
-    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, GameStartedMessageSignal, ShowGameSignal}, websocket::web_socket_connection::WebSocketConnection, models::{button::ButtonData, messages::PlayerToServerMessage},
+    types::{GameCreatedMessageSignal, GameJoinedMessageSignal, ShowGameSignal, PickWordMessageSignal}, websocket::web_socket_connection::WebSocketConnection, models::{button::{ButtonData, ButtonType}, messages::PlayerToServerMessage},
 };
 
 #[component]
 pub fn GamePage() -> impl IntoView {
-    let (overlay_shown, set_overlay_shown) = create_signal(true);
-    let (start_game_disabled, set_start_game_disabled) = create_signal(true);
+    let (overlay_shown, set_overlay_shown) = create_signal(false);
+    let (overlay_header, set_overlay_header) = create_signal(String::new());
+    let (overlay_buttons, set_overlay_buttons) = create_signal::<Vec<ButtonData<_>>>(Vec::new());
+
     let (game_code, set_game_code) = create_signal::<u16>(0);
 
     let navigate = use_navigate();
 
     let on_start_game_click = move || {
-        set_overlay_shown(false);
-
         let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
 
         if let Some(ws) = ws {
@@ -42,21 +42,50 @@ pub fn GamePage() -> impl IntoView {
         }
     };
 
-    let overlay_buttons = vec![
-        ButtonData {
-            text: "Start game".to_string(),
-            on_click: on_start_game_click,
-            disabled: start_game_disabled,
-        },
-    ];
+    let on_word_pick = move |word: String| {
+        let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
+
+        if let Some(ws) = ws {
+            spawn_local(async move {
+                match Rc::clone(&ws).borrow_mut().as_mut() {
+                    Some(ws) => {
+                        let _ = ws.send_message(PlayerToServerMessage::WordPicked(WordPickedMessage {
+                            word
+                        })).await;
+                    }
+                    None => logging::warn!("Websocket was not initialized"),
+                }
+            });
+        }
+    };
+
+    let on_overlay_button_click = move |button_type: ButtonType| {
+        match button_type {
+            ButtonType::StartGame => {
+                on_start_game_click();
+            },
+            ButtonType::WordPick(word) => {
+                on_word_pick(word);
+            },
+        }
+    };
 
     let (game_created_message, _) =
         use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
 
     create_effect(move |_| {
         if let Some(game_created) = game_created_message.get() {
-            set_start_game_disabled(false);
-            set_game_code(game_created.game_code);
+            set_overlay_header.set("Wait for players or start game".to_string());
+            set_overlay_buttons.set(vec![
+                ButtonData {
+                    text: "Start game".to_string(),
+                    on_click: on_overlay_button_click,
+                    disabled: false,
+                    button_type: ButtonType::StartGame,
+                }
+            ]);
+            set_overlay_shown.set(true);
+            set_game_code.set(game_created.game_code);
         }
     });
 
@@ -65,16 +94,34 @@ pub fn GamePage() -> impl IntoView {
 
     create_effect(move |_| {
         if let Some(game_joined) = game_joined_message.get() {
-            set_game_code(game_joined.game_code);
+            set_overlay_header.set("Wait for creator to start game".to_string());
+            set_overlay_shown.set(true);
+            set_game_code.set(game_joined.game_code);
         }
     });
 
-    let (game_started_message, _) =
-        use_context::<GameStartedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let (pick_word_message, _) =
+        use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
 
     create_effect(move |_| {
-        if game_started_message.get().is_some() {
-            set_overlay_shown(false);
+        if let Some(pick_word) = pick_word_message.get() {
+            if let Some(words) = pick_word.words {
+                set_overlay_header.set("Pick word to draw!".to_string());
+
+                let new_buttons: Vec<ButtonData<_>> = words.into_iter().map(|word| {
+                    ButtonData {
+                        text: word.clone(),
+                        on_click: on_overlay_button_click,
+                        disabled: false,
+                        button_type: ButtonType::WordPick(word.clone())
+                    }
+                }).collect();
+                
+                set_overlay_buttons.set(new_buttons);
+            } else {
+                set_overlay_header.set("Wait the drawer to pick word!".to_string());
+                set_overlay_buttons.set(Vec::new());
+            }
         }
     });
 
@@ -94,11 +141,7 @@ pub fn GamePage() -> impl IntoView {
                 <Leaderboard/>
 
                 <div class="relative order-1 xl:order-2">
-                    <Overlay
-                        shown=overlay_shown
-                        buttons=overlay_buttons
-                        header="Wait for players or start the game!".to_string()
-                    />
+                    <Overlay shown=overlay_shown buttons=overlay_buttons header=overlay_header/>
                     <DrawingBoard/>
                 </div>
 

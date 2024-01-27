@@ -26,8 +26,8 @@ pub struct PlayerJoinedMessage {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-pub struct GameStartedMessage {
-    // TODO: Add necessary attributes
+pub struct PickWordMessage {
+    pub words: Option<Vec<String>>, // Some(...) -> drawer || None -> guesser
 }
 
 #[derive(Serialize, Deserialize, Clone)]

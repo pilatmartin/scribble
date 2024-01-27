@@ -3,8 +3,8 @@ use crate::websocket::models::game::GameState;
 use actix::prelude::{Actor, Context, Handler};
 use actix_web_actors::ws::{CloseCode, CloseReason};
 use common::models::messages::server_to_player::{
-    GameCreatedMessage, GameJoinedMessage, GameStartedMessage, LeaderboardUpdateMessage,
-    PlayerJoinedMessage, PlayerLeftMessage,
+    GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage, PlayerJoinedMessage,
+    PlayerLeftMessage,
 };
 use common::models::player::PlayerLeaderboardModel;
 use rand::Rng;
@@ -25,14 +25,14 @@ pub struct Server {
 }
 
 impl Server {
-    fn send_message_to_all_in_game(&self, message: &ServerToPlayerMessage, game_code: u16) {
+    fn send_message_to_all_in_game(&mut self, message: &ServerToPlayerMessage, game_code: u16) {
         if let Some(game) = self.game_by_code(game_code) {
             game.send_message_to_all(message);
         }
     }
 
     fn send_message_to_all_in_game_but(
-        &self,
+        &mut self,
         message: &ServerToPlayerMessage,
         game_code: u16,
         player_id: &Uuid,
@@ -59,8 +59,8 @@ impl Server {
         Some(generated_room_code)
     }
 
-    fn game_by_code(&self, game_code: u16) -> Option<&Game> {
-        self.games.get(&game_code)
+    fn game_by_code(&mut self, game_code: u16) -> Option<&mut Game> {
+        self.games.get_mut(&game_code)
     }
 
     fn game_state(&self, game_code: u16) -> GameState {
@@ -148,7 +148,7 @@ impl Handler<Connect> for Server {
         );
 
         if let Some(game) = self.games.get_mut(&msg.game_code) {
-            game.players.insert(new_player);
+            game.players.push(new_player);
 
             let players = game
                 .players
@@ -203,10 +203,9 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
     ) -> Self::Result {
         match player_message_wrapper.player_message {
             PlayerToServerMessage::StartGame(_) => {
-                self.send_message_to_all_in_game(
-                    &ServerToPlayerMessage::GameStarted(GameStartedMessage {}),
-                    player_message_wrapper.game_code,
-                );
+                if let Some(game) = self.game_by_code(player_message_wrapper.game_code) {
+                    game.handle_start_game();
+                }
             }
             PlayerToServerMessage::CanvasUpdate(message) => {
                 self.send_message_to_all_in_game_but(
@@ -221,6 +220,11 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                         player_message_wrapper.player_id,
                         ingress_chat_message,
                     );
+                }
+            }
+            PlayerToServerMessage::WordPicked(message) => {
+                if let Some(game) = self.game_by_code(player_message_wrapper.game_code) {
+                    game.handle_word_picked(player_message_wrapper.player_id, message);
                 }
             }
         }

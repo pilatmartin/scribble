@@ -2,11 +2,12 @@ use super::messages::ServerToPlayerMessage;
 use actix::Recipient;
 use uuid::Uuid;
 
-#[derive(Eq, PartialEq, Hash, Debug, Clone)]
+#[derive(Eq, PartialEq, Debug, Clone)]
 pub struct Player {
     pub id: Uuid,
     pub username: String,
     pub mailbox: Recipient<ServerToPlayerMessage>,
+    pub drawing_counter: u8,
 }
 
 impl Player {
@@ -15,6 +16,7 @@ impl Player {
             id,
             username,
             mailbox,
+            drawing_counter: 0,
         }
     }
 

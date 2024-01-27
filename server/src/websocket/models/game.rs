@@ -1,7 +1,6 @@
-use std::collections::HashSet;
-
-use common::models::messages::player_to_server::IngressChatMessage;
-use common::models::messages::server_to_player::EgressChatMessage;
+use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
+use common::models::messages::server_to_player::{EgressChatMessage, PickWordMessage};
+use rand::seq::IteratorRandom;
 use uuid::Uuid;
 
 use super::messages::ServerToPlayerMessage;
@@ -10,14 +9,16 @@ use super::player::Player;
 #[derive(Default, Debug)]
 pub struct Game {
     pub code: u16,
-    pub players: HashSet<Player>,
+    pub players: Vec<Player>,
+    pub round: u8,
 }
 
 impl Game {
     pub fn new(code: u16) -> Self {
         Self {
             code,
-            players: HashSet::new(),
+            players: Vec::new(),
+            round: 1,
         }
     }
 
@@ -33,6 +34,39 @@ impl Game {
             from: player.username.clone(),
             text: message.text,
         }))
+    }
+
+    pub fn handle_start_game(&mut self) {
+        self.handle_turn_start();
+    }
+
+    pub fn handle_turn_start(&mut self) {
+        let drawer = self.pick_drawer();
+        drawer.drawing_counter += 1;
+
+        Player::send_message(
+            &ServerToPlayerMessage::PickWord(PickWordMessage {
+                words: Some(vec![
+                    "Word 1".to_string(),
+                    "Word 2".to_string(),
+                    "Word 3".to_string(),
+                ]), // TODO: Generate words
+            }),
+            &drawer.mailbox,
+        );
+
+        let drawer_id = drawer.id;
+
+        self.send_message_to_all_but(
+            &ServerToPlayerMessage::PickWord(PickWordMessage { words: None }),
+            &drawer_id,
+        );
+    }
+
+    pub fn handle_word_picked(&mut self, drawer_id: Uuid, message: WordPickedMessage) {
+        // TODO: Implement start of the turn
+
+        dbg!("Word picked", drawer_id, message.word);
     }
 
     pub fn send_message_to_all(&self, message: &ServerToPlayerMessage) {
@@ -54,6 +88,14 @@ impl Game {
             .for_each(|player| {
                 Player::send_message(message, &player.mailbox);
             });
+    }
+
+    fn pick_drawer(&mut self) -> &mut Player {
+        self.players
+            .iter_mut()
+            .filter(|player| player.drawing_counter == self.round - 1)
+            .choose(&mut rand::thread_rng())
+            .unwrap() // TODO: Remove unwrap
     }
 
     fn get_player_by_id(&self, player_id: Uuid) -> Option<&Player> {

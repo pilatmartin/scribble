@@ -1,12 +1,14 @@
 use leptos::*;
 
-use crate::models::button::ButtonData;
+use crate::models::button::{ButtonData, ButtonType};
 
 #[component]
-pub fn Overlay<F, G>(shown: G, header: String, buttons: Vec<ButtonData<F, G>>) -> impl IntoView
+pub fn Overlay<F, G, H, I>(shown: F, header: G, buttons: H) -> impl IntoView
 where
-    F: Fn() + 'static + Copy,
-    G: Fn() -> bool + 'static + Copy,
+    F: Fn() -> bool + 'static,
+    G: Fn() -> String + 'static,
+    H: Fn() -> Vec<ButtonData<I>> + 'static,
+    I: Fn(ButtonType) + 'static,
 {
     view! {
         <div
@@ -19,13 +21,13 @@ where
 
             <div class="flex flex-col basis-3/4">
                 <For
-                    each=move || buttons.clone()
+                    each=buttons
                     key=move |button| button.text.clone()
                     children=|button| {
                         view! {
                             <button
                                 class="text-lg btn btn-primary btn-wide mt-3"
-                                on:click=move |_| (button.on_click)()
+                                on:click=move |_| (button.on_click)(button.button_type.clone())
                                 disabled=button.disabled
                             >
                                 {button.text}
