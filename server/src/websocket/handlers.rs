@@ -16,9 +16,13 @@ pub async fn create_game(
     req: HttpRequest,
     stream: Payload,
     srv: Data<Addr<Server>>,
-    query_params: Query<CreateQueryParams>
-) -> Result<HttpResponse, Error> {    
-    let web_socket_connection = WebSocketConnection::new(DEFAULT_GAME_CODE, srv.get_ref().clone(), query_params.username.clone());
+    query_params: Query<CreateQueryParams>,
+) -> Result<HttpResponse, Error> {
+    let web_socket_connection = WebSocketConnection::new(
+        DEFAULT_GAME_CODE,
+        srv.get_ref().clone(),
+        query_params.username.clone(),
+    );
 
     let resp = ws::start(web_socket_connection, &req, stream)?;
     Ok(resp)
@@ -27,7 +31,7 @@ pub async fn create_game(
 #[derive(Debug, Deserialize, Clone)]
 struct JoinQueryParams {
     username: String,
-    game_code: u16
+    game_code: u16,
 }
 
 #[get("/game/join")]
@@ -35,9 +39,13 @@ pub async fn join_game(
     req: HttpRequest,
     stream: Payload,
     srv: Data<Addr<Server>>,
-    query_params: Query<JoinQueryParams>
+    query_params: Query<JoinQueryParams>,
 ) -> Result<HttpResponse, Error> {
-    let web_socket_connection = WebSocketConnection::new(query_params.game_code, srv.get_ref().clone(), query_params.username.clone());
+    let web_socket_connection = WebSocketConnection::new(
+        query_params.game_code,
+        srv.get_ref().clone(),
+        query_params.username.clone(),
+    );
 
     let resp = ws::start(web_socket_connection, &req, stream)?;
     Ok(resp)

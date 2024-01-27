@@ -1,11 +1,22 @@
 use std::{cell::RefCell, rc::Rc};
 
-use common::models::{canvas::{Path, Point}, messages::bidirectional::CanvasUpdateMessage};
+use common::models::{
+    canvas::{Path, Point},
+    messages::bidirectional::CanvasUpdateMessage,
+};
 use leptos::*;
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
-use web_sys::{CanvasRenderingContext2d,  MouseEvent};
+use web_sys::{CanvasRenderingContext2d, MouseEvent};
 
-use crate::{constants::{CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR, DEFAULT_BRUSH_SIZE_PX, SIGNAL_ACCESS_ERROR}, models::messages::PlayerToServerMessage, types::CanvasUpdateMessageSignal, websocket::web_socket_connection::WebSocketConnection};
+use crate::{
+    constants::{
+        CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR, DEFAULT_BRUSH_SIZE_PX,
+        SIGNAL_ACCESS_ERROR,
+    },
+    models::messages::PlayerToServerMessage,
+    types::CanvasUpdateMessageSignal,
+    websocket::web_socket_connection::WebSocketConnection,
+};
 
 use super::color_picker::ColorPicker;
 
@@ -15,7 +26,8 @@ pub fn DrawingBoard() -> impl IntoView {
     let (is_drawing_getter, is_drawing_setter) = create_signal(false);
     let (brush_color_getter, brush_color_setter) = create_signal(DEFAULT_BRUSH_COLOR.to_string());
     let (brush_size_getter, brush_size_setter) = create_signal(DEFAULT_BRUSH_SIZE_PX);
-    let (canvas_update_getter, _) = use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+    let (canvas_update_getter, _) =
+        use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
     let (canvas_path_getter, canvas_path_setter) = create_signal::<Vec<Point>>(vec![]);
 
     let set_style = move |context: &CanvasRenderingContext2d| {
@@ -51,7 +63,9 @@ pub fn DrawingBoard() -> impl IntoView {
             spawn_local(async move {
                 match Rc::clone(&ws).borrow_mut().as_mut() {
                     Some(ws) => {
-                        let _ = ws.send_message(PlayerToServerMessage::CanvasUpdate(message)).await;
+                        let _ = ws
+                            .send_message(PlayerToServerMessage::CanvasUpdate(message))
+                            .await;
                     }
                     None => logging::warn!("Websocket was not initialized"),
                 }
@@ -61,7 +75,7 @@ pub fn DrawingBoard() -> impl IntoView {
 
     // send data after buffer is filled
     create_effect(move |_| {
-        let path  = canvas_path_getter.get();
+        let path = canvas_path_getter.get();
 
         if path.len() < 10 {
             return;
@@ -104,7 +118,7 @@ pub fn DrawingBoard() -> impl IntoView {
             let x: f64 = event.offset_x().into();
             let y: f64 = event.offset_y().into();
 
-            canvas_path_setter.update(|path| path.push(Point {x, y}));
+            canvas_path_setter.update(|path| path.push(Point { x, y }));
             context.line_to(x, y);
             context.stroke();
         }
@@ -134,7 +148,7 @@ pub fn DrawingBoard() -> impl IntoView {
                 path: None,
                 clear: true,
             };
-            
+
             send_canvas_update(message);
             clear_context(&context);
         };
@@ -156,10 +170,8 @@ pub fn DrawingBoard() -> impl IntoView {
             handle_mousemove.as_ref().unchecked_ref(),
         );
 
-        let _ = canvas.add_event_listener_with_callback(
-            "mouseup",
-            handle_mouseup.as_ref().unchecked_ref(),
-        );
+        let _ = canvas
+            .add_event_listener_with_callback("mouseup", handle_mouseup.as_ref().unchecked_ref());
     });
 
     // react to incoming canvas updates

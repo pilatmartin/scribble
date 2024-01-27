@@ -5,7 +5,10 @@ use leptos::*;
 use web_sys::SubmitEvent;
 
 use crate::{
-    constants::{PLAYER_MESSAGE_MAX_LENGTH, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR}, models::{messages::PlayerToServerMessage, player::PlayerChatMessageModel}, types::{EgressChatMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal}, websocket::web_socket_connection::WebSocketConnection
+    constants::{PLAYER_MESSAGE_MAX_LENGTH, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
+    models::{messages::PlayerToServerMessage, player::PlayerChatMessageModel},
+    types::{EgressChatMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal},
+    websocket::web_socket_connection::WebSocketConnection,
 };
 
 #[component]
@@ -30,9 +33,11 @@ pub fn Chat() -> impl IntoView {
             spawn_local(async move {
                 match Rc::clone(&ws).borrow_mut().as_mut() {
                     Some(ws) => {
-                        let _ = ws.send_message(PlayerToServerMessage::IngressChat(IngressChatMessage {
-                            text
-                        })).await;
+                        let _ = ws
+                            .send_message(PlayerToServerMessage::IngressChat(IngressChatMessage {
+                                text,
+                            }))
+                            .await;
 
                         chat_input_element.set_value("");
                     }
