@@ -1,7 +1,13 @@
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
 use common::models::messages::server_to_player::{EgressChatMessage, PickWordMessage};
-use rand::seq::IteratorRandom;
+use rand::seq::{IteratorRandom, SliceRandom};
 use uuid::Uuid;
+
+use crate::constants::{FALLBACK_WORDS, WORD_AMOUNT, WORD_LIST_PATH};
 
 use super::messages::ServerToPlayerMessage;
 use super::player::Player;
@@ -41,17 +47,12 @@ impl Game {
     }
 
     pub fn handle_turn_start(&mut self) {
+        let words = self.pick_words();
         let drawer = self.pick_drawer();
         drawer.drawing_counter += 1;
 
         Player::send_message(
-            &ServerToPlayerMessage::PickWord(PickWordMessage {
-                words: Some(vec![
-                    "Word 1".to_string(),
-                    "Word 2".to_string(),
-                    "Word 3".to_string(),
-                ]), // TODO: Generate words
-            }),
+            &ServerToPlayerMessage::PickWord(PickWordMessage { words: Some(words) }),
             &drawer.mailbox,
         );
 
@@ -100,6 +101,29 @@ impl Game {
 
     fn get_player_by_id(&self, player_id: Uuid) -> Option<&Player> {
         self.players.iter().find(|&player| player.id == player_id)
+    }
+
+    fn pick_words(&mut self) -> Vec<String> {
+        let path = Path::new(WORD_LIST_PATH);
+        let file = File::open(path);
+
+        if let Ok(file) = file {
+            let reader = BufReader::new(file);
+            let words: Vec<String> = reader
+                .lines()
+                .map_while(Result::ok)
+                .choose_multiple(&mut rand::thread_rng(), WORD_AMOUNT);
+
+            return words;
+        }
+
+        // In case reading file does not work
+        let words: Vec<String> = FALLBACK_WORDS
+            .choose_multiple(&mut rand::thread_rng(), WORD_AMOUNT)
+            .map(|word| word.to_string())
+            .collect();
+
+        words
     }
 }
 
