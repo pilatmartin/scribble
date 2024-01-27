@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
-use common::models::messages::server_to_player::{EgressChatMessage, PickWordMessage};
+use common::models::messages::server_to_player::{EgressChatMessage, GuessResult, PickWordMessage};
 use rand::seq::{IteratorRandom, SliceRandom};
 use uuid::Uuid;
 
@@ -17,6 +17,7 @@ pub struct Game {
     pub code: u16,
     pub players: Vec<Player>,
     pub round: u8,
+    pub current_word: Option<String>,
 }
 
 impl Game {
@@ -25,6 +26,7 @@ impl Game {
             code,
             players: Vec::new(),
             round: 1,
+            current_word: None,
         }
     }
 
@@ -32,14 +34,42 @@ impl Game {
         let Some(player) = self.get_player_by_id(from_id) else {
             return;
         };
+        let non_existent_player_id_message: &str = &format!("Cannot find player with id={from_id}");
 
-        // TODO: Add guess handling
-
-        self.send_message_to_all(&ServerToPlayerMessage::EgressChat(EgressChatMessage {
-            id: Uuid::new_v4().to_string(),
-            from: player.username.clone(),
-            text: message.text,
-        }))
+        match self.guess_state(&message.text) {
+            GuessResult::Correct => Player::send_message(
+                &ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                    id: Uuid::new_v4().to_string(),
+                    from: player.username.clone(),
+                    text: "Your guess was correct!".to_string(),
+                    guess_result: GuessResult::Correct,
+                }),
+                &self
+                    .get_player_by_id(from_id)
+                    .expect(non_existent_player_id_message)
+                    .mailbox,
+            ),
+            GuessResult::AlmostCorrect => Player::send_message(
+                &ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                    id: Uuid::new_v4().to_string(),
+                    from: player.username.clone(),
+                    text: "Your guess was almost correct, try again".to_string(),
+                    guess_result: GuessResult::AlmostCorrect,
+                }),
+                &self
+                    .get_player_by_id(from_id)
+                    .expect(non_existent_player_id_message)
+                    .mailbox,
+            ),
+            GuessResult::Incorrect => {
+                self.send_message_to_all(&ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                    id: Uuid::new_v4().to_string(),
+                    from: player.username.clone(),
+                    text: message.text,
+                    guess_result: GuessResult::Incorrect,
+                }));
+            }
+        }
     }
 
     pub fn handle_start_game(&mut self) {
@@ -97,6 +127,34 @@ impl Game {
             .filter(|player| player.drawing_counter == self.round - 1)
             .choose(&mut rand::thread_rng())
             .unwrap() // TODO: Remove unwrap
+    }
+
+    fn guess_state(&self, guessed_word: &str) -> GuessResult {
+        match &self.current_word {
+            Some(correct_word) => {
+                if guessed_word.to_lowercase() == correct_word.to_lowercase() {
+                    return GuessResult::Correct;
+                }
+
+                if (guessed_word.len() as i32 - correct_word.len() as i32).abs() > 1 {
+                    return GuessResult::Incorrect;
+                }
+
+                let matched_letters = guessed_word
+                    .chars()
+                    .zip(correct_word.chars())
+                    .map(|(guessed, correct)| usize::from(guessed == correct))
+                    .sum::<usize>();
+                // At least 80% matched letters => correct guess
+                // matched_letters / word's length >= 8 / 10 <==> matched_letters * 10 >= 8 * word's length
+                if matched_letters * 10 >= correct_word.len() * 8 {
+                    GuessResult::AlmostCorrect
+                } else {
+                    GuessResult::Incorrect
+                }
+            }
+            None => GuessResult::Incorrect,
+        }
     }
 
     fn get_player_by_id(&self, player_id: Uuid) -> Option<&Player> {

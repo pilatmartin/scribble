@@ -40,4 +40,13 @@ pub struct EgressChatMessage {
     pub id: String,
     pub from: String,
     pub text: String,
+    pub guess_result: GuessResult,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+pub enum GuessResult {
+    Correct,
+    AlmostCorrect,
+    /// Either incorrect or casual message to the game forum
+    Incorrect,
 }
