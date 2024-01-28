@@ -96,7 +96,6 @@ pub fn DrawingBoard() -> impl IntoView {
         }
 
         let path = canvas_path_getter.get_untracked();
-        canvas_path_setter.set_untracked(vec![]);
 
         let message = CanvasUpdateMessage {
             path: Some(Path {
@@ -132,7 +131,14 @@ pub fn DrawingBoard() -> impl IntoView {
             let x: f64 = event.offset_x().into();
             let y: f64 = event.offset_y().into();
 
-            canvas_path_setter.update(|path| path.push(Point { x, y }));
+            canvas_path_setter.update(|path| {
+                path.push(Point { x, y });
+
+                // remove already sent Point
+                if path.len() > CANVAS_PIXEL_BUFFER_SIZE {
+                    path.remove(0);
+                }
+            });
             context.line_to(x, y);
             context.stroke();
         }
@@ -153,8 +159,16 @@ pub fn DrawingBoard() -> impl IntoView {
             clear: false,
         };
 
+        // send leftover pixels
         send_canvas_update(message);
     }) as Box<dyn FnMut(_)>);
+
+    // stop drawing when user lifts mouse outside of canvas
+    let handle_document_mouseup = move |_: MouseEvent| {
+        if is_drawing_getter.get_untracked() {
+            is_drawing_setter.set_untracked(false);
+        }
+    };
 
     let on_clear = move || {
         if let Some(context) = get_context() {
@@ -186,6 +200,8 @@ pub fn DrawingBoard() -> impl IntoView {
 
         let _ = canvas
             .add_event_listener_with_callback("mouseup", handle_mouseup.as_ref().unchecked_ref());
+
+        let _ = window_event_listener(ev::mouseup, handle_document_mouseup);
     });
 
     // react to incoming canvas updates
