@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use common::models::messages::player_to_server::{StartGameMessage, WordPickedMessage};
 use leptos::*;
-use leptos_router::{use_navigate, NavigateOptions};
+use leptos_router::{use_navigate, NavigateOptions, State};
 
 use crate::{
     components::{
@@ -150,19 +150,21 @@ pub fn GamePage() -> impl IntoView {
     });
 
     view! {
-        <div class="flex flex-col w-2/3 gap-1 mx-auto mt-5 min-w-fit">
-            <h1 class="mx-auto mb-5 text-4xl">Scribble - {game_code}</h1>
-            <GameHeader/>
-            <div class="flex flex-col justify-center gap-1 xl:flex-row">
-                <Leaderboard/>
+        <Show when=show_game>
+            <div class="flex flex-col w-2/3 gap-1 mx-auto mt-5 min-w-fit">
+                <h1 class="mx-auto mb-5 text-4xl">Scribble - {game_code}</h1>
+                <GameHeader/>
+                <div class="flex flex-col justify-center gap-1 xl:flex-row">
+                    <Leaderboard/>
 
-                <div class="relative order-1 xl:order-2">
-                    <Overlay shown=overlay_shown buttons=overlay_buttons header=overlay_header/>
-                    <DrawingBoard/>
+                    <div class="relative order-1 xl:order-2">
+                        <Overlay shown=overlay_shown buttons=overlay_buttons header=overlay_header/>
+                        <DrawingBoard/>
+                    </div>
+
+                    <Chat/>
                 </div>
-
-                <Chat/>
             </div>
-        </div>
+        </Show>
     }
 }
