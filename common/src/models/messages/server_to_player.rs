@@ -30,6 +30,13 @@ pub struct PickWordMessage {
     pub words: Option<Vec<String>>, // Some(...) -> drawer || None -> guesser
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct TurnStartMessage {
+    pub word: String,
+    pub drawing: bool,
+    pub round: u8,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct LeaderboardUpdateMessage {
     pub players: Vec<PlayerLeaderboardModel>,

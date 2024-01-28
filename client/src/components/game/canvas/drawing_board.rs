@@ -10,11 +10,11 @@ use web_sys::{CanvasRenderingContext2d, MouseEvent};
 
 use crate::{
     constants::{
-        CANVAS_HEIGHT, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR, DEFAULT_BRUSH_SIZE_PX,
-        SIGNAL_ACCESS_ERROR,
+        CANVAS_HEIGHT, CANVAS_PIXEL_BUFFER_SIZE, CANVAS_WIDTH, DEFAULT_BRUSH_COLOR,
+        DEFAULT_BRUSH_SIZE_PX, SIGNAL_ACCESS_ERROR,
     },
     models::messages::PlayerToServerMessage,
-    types::CanvasUpdateMessageSignal,
+    types::{CanvasUpdateMessageSignal, TurnStartMessageSignal},
     websocket::web_socket_connection::WebSocketConnection,
 };
 
@@ -29,6 +29,16 @@ pub fn DrawingBoard() -> impl IntoView {
     let (canvas_update_getter, _) =
         use_context::<CanvasUpdateMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
     let (canvas_path_getter, canvas_path_setter) = create_signal::<Vec<Point>>(vec![]);
+
+    let (canvas_enabled, set_canvas_enabled) = create_signal(false);
+    let (turn_start_message, _) =
+        use_context::<TurnStartMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(turn_start) = turn_start_message.get() {
+            set_canvas_enabled.set(turn_start.drawing);
+        }
+    });
 
     let set_style = move |context: &CanvasRenderingContext2d| {
         let style = &JsValue::from_str(&brush_color_getter.get_untracked());
@@ -58,6 +68,10 @@ pub fn DrawingBoard() -> impl IntoView {
     };
 
     let send_canvas_update = move |message: CanvasUpdateMessage| {
+        if !canvas_enabled.get_untracked() {
+            return;
+        }
+
         let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
         if let Some(ws) = ws.clone() {
             spawn_local(async move {
@@ -77,7 +91,7 @@ pub fn DrawingBoard() -> impl IntoView {
     create_effect(move |_| {
         let path = canvas_path_getter.get();
 
-        if path.len() < 10 {
+        if path.len() < CANVAS_PIXEL_BUFFER_SIZE {
             return;
         }
 
@@ -213,16 +227,19 @@ pub fn DrawingBoard() -> impl IntoView {
                 id="drawingBoard"
                 width=CANVAS_WIDTH
                 height=CANVAS_HEIGHT
+                class=("pointer-events-none", move || !canvas_enabled.get())
                 class="bg-white rounded-lg"
                 node_ref=canvas_ref
             ></canvas>
-            <ColorPicker
-                brush_color_getter
-                brush_color_setter
-                brush_size_getter
-                brush_size_setter
-                on_clear
-            />
+            <Show when=move || canvas_enabled.get()>
+                <ColorPicker
+                    brush_color_getter
+                    brush_color_setter
+                    brush_size_getter
+                    brush_size_setter
+                    on_clear
+                />
+            </Show>
         </div>
     }
 }

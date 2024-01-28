@@ -19,6 +19,7 @@ use crate::{
     },
     types::{
         GameCreatedMessageSignal, GameJoinedMessageSignal, PickWordMessageSignal, ShowGameSignal,
+        TurnStartMessageSignal,
     },
     websocket::web_socket_connection::WebSocketConnection,
 };
@@ -128,6 +129,15 @@ pub fn GamePage() -> impl IntoView {
                 set_overlay_header.set("Wait the drawer to pick word!".to_string());
                 set_overlay_buttons.set(Vec::new());
             }
+        }
+    });
+
+    let (turn_start_message, _) =
+        use_context::<TurnStartMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if turn_start_message.get().is_some() {
+            set_overlay_shown.set(false);
         }
     });
 
