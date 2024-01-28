@@ -37,25 +37,47 @@ impl Game {
         }
     }
 
-    pub fn handle_chat_message(&self, from_id: Uuid, message: IngressChatMessage) {
+    pub fn handle_chat_message(&mut self, from_id: Uuid, message: IngressChatMessage) {
         let Some(player) = self.get_player_by_id(from_id) else {
             return;
         };
-        let non_existent_player_id_message: &str = &format!("Cannot find player with id={from_id}");
 
         match self.guess_state(&message.text) {
-            GuessResult::Correct => Player::send_message(
-                &ServerToPlayerMessage::EgressChat(EgressChatMessage {
-                    id: Uuid::new_v4().to_string(),
-                    from: player.username.clone(),
-                    text: "Your guess was correct!".to_string(),
-                    guess_result: GuessResult::Correct,
-                }),
-                &self
-                    .get_player_by_id(from_id)
-                    .expect(non_existent_player_id_message)
-                    .mailbox,
-            ),
+            GuessResult::Correct => {
+                if self.correct_guessers.contains(&from_id) {
+                    Player::send_message(
+                        &ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                            id: Uuid::new_v4().to_string(),
+                            from: player.username.clone(),
+                            text: "You have already guessed correctly!".to_string(),
+                            guess_result: GuessResult::Correct,
+                        }),
+                        &player.mailbox,
+                    );
+                    return;
+                }
+
+                Player::send_message(
+                    &ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                        id: Uuid::new_v4().to_string(),
+                        from: player.username.clone(),
+                        text: "Your guess is correct!".to_string(),
+                        guess_result: GuessResult::Correct,
+                    }),
+                    &player.mailbox,
+                );
+                self.send_message_to_all_but(
+                    &ServerToPlayerMessage::EgressChat(EgressChatMessage {
+                        id: Uuid::new_v4().to_string(),
+                        from: player.username.clone(),
+                        text: format!("{} guessed correctly!", player.username),
+                        guess_result: GuessResult::Correct,
+                    }),
+                    &from_id,
+                );
+                self.correct_guessers.insert(from_id);
+                // TODO: Handle score increase
+            }
             GuessResult::AlmostCorrect => Player::send_message(
                 &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                     id: Uuid::new_v4().to_string(),
@@ -63,10 +85,7 @@ impl Game {
                     text: "Your guess was almost correct, try again".to_string(),
                     guess_result: GuessResult::AlmostCorrect,
                 }),
-                &self
-                    .get_player_by_id(from_id)
-                    .expect(non_existent_player_id_message)
-                    .mailbox,
+                &player.mailbox,
             ),
             GuessResult::Incorrect => {
                 self.send_message_to_all(&ServerToPlayerMessage::EgressChat(EgressChatMessage {
