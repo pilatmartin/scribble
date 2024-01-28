@@ -12,6 +12,7 @@ use crate::{
         CanvasUpdateMessageSignal, EgressChatMessageSignal, GameCreatedMessageSignal,
         GameJoinedMessageSignal, LeaderboardUpdateMessageSignal, NotificationSignal,
         PickWordMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal,
+        TurnStartMessageSignal,
     },
 };
 
@@ -69,6 +70,8 @@ impl WebSocketConnection {
             use_context::<GameJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, pick_word_setter) =
             use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+        let (_, turn_start_setter) =
+            use_context::<TurnStartMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_join_setter) =
             use_context::<PlayerJoinedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
         let (_, player_left_setter) =
@@ -86,6 +89,7 @@ impl WebSocketConnection {
             ServerToPlayerMessage::GameCreated(message) => game_create_setter(Some(message)),
             ServerToPlayerMessage::GameJoined(message) => game_join_setter(Some(message)),
             ServerToPlayerMessage::PickWord(message) => pick_word_setter(Some(message)),
+            ServerToPlayerMessage::TurnStart(message) => turn_start_setter(Some(message)),
             ServerToPlayerMessage::PlayerJoined(message) => player_join_setter(Some(message)),
             ServerToPlayerMessage::PlayerLeft(message) => player_left_setter(Some(message)),
             ServerToPlayerMessage::LeaderboardUpdate(message) => {

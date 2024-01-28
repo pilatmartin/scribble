@@ -3,7 +3,9 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
-use common::models::messages::server_to_player::{EgressChatMessage, GuessResult, PickWordMessage};
+use common::models::messages::server_to_player::{
+    EgressChatMessage, GuessResult, PickWordMessage, TurnStartMessage,
+};
 use rand::seq::{IteratorRandom, SliceRandom};
 use uuid::Uuid;
 
@@ -95,9 +97,25 @@ impl Game {
     }
 
     pub fn handle_word_picked(&mut self, drawer_id: Uuid, message: WordPickedMessage) {
-        // TODO: Implement start of the turn
+        self.current_word = Some(message.clone().word);
 
-        dbg!("Word picked", drawer_id, message.word);
+        self.send_message_to_matching(
+            &ServerToPlayerMessage::TurnStart(TurnStartMessage {
+                word: message.clone().word,
+                drawing: true,
+                round: self.round,
+            }),
+            |player| player.id == drawer_id,
+        );
+
+        self.send_message_to_all_but(
+            &ServerToPlayerMessage::TurnStart(TurnStartMessage {
+                word: message.word,
+                drawing: false,
+                round: self.round,
+            }),
+            &drawer_id,
+        );
     }
 
     pub fn send_message_to_all(&self, message: &ServerToPlayerMessage) {

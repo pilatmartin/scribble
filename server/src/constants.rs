@@ -1,4 +1,4 @@
-use std::{time::Duration, vec};
+use std::time::Duration;
 
 // Game code
 pub const GAME_CODE_MIN: u16 = 1000;

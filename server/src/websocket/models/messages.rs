@@ -4,7 +4,7 @@ use common::models::messages::{
     player_to_server::{IngressChatMessage, StartGameMessage, WordPickedMessage},
     server_to_player::{
         EgressChatMessage, GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage,
-        PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
+        PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage, TurnStartMessage,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -26,6 +26,7 @@ pub enum ServerToPlayerMessage {
     GameJoined(GameJoinedMessage),
     PlayerJoined(PlayerJoinedMessage),
     PickWord(PickWordMessage),
+    TurnStart(TurnStartMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
     CanvasUpdate(CanvasUpdateMessage),
     EgressChat(EgressChatMessage),
