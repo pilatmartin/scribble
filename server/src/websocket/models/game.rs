@@ -20,6 +20,7 @@ pub struct Game {
     pub players: Vec<Player>,
     pub round: u8,
     pub current_word: Option<String>,
+    pub correct_guessers: Vec<Uuid>,
 }
 
 impl Game {
@@ -29,6 +30,7 @@ impl Game {
             players: Vec::new(),
             round: 1,
             current_word: None,
+            correct_guessers: Vec::new(),
         }
     }
 
