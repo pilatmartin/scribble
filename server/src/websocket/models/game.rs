@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -20,7 +21,8 @@ pub struct Game {
     pub players: Vec<Player>,
     pub round: u8,
     pub current_word: Option<String>,
-    pub correct_guessers: Vec<Uuid>,
+    pub correct_guessers: HashSet<Uuid>,
+    pub drawer_id: Option<Uuid>,
 }
 
 impl Game {
@@ -30,7 +32,8 @@ impl Game {
             players: Vec::new(),
             round: 1,
             current_word: None,
-            correct_guessers: Vec::new(),
+            correct_guessers: HashSet::new(),
+            drawer_id: None,
         }
     }
 
@@ -90,15 +93,15 @@ impl Game {
             &drawer.mailbox,
         );
 
-        let drawer_id = drawer.id;
+        self.drawer_id = Some(drawer.id);
 
         self.send_message_to_all_but(
             &ServerToPlayerMessage::PickWord(PickWordMessage { words: None }),
-            &drawer_id,
+            &self.drawer_id.unwrap(),
         );
     }
 
-    pub fn handle_word_picked(&mut self, drawer_id: Uuid, message: WordPickedMessage) {
+    pub fn handle_word_picked(&mut self, message: WordPickedMessage) {
         self.current_word = Some(message.clone().word);
 
         self.send_message_to_matching(
@@ -107,7 +110,7 @@ impl Game {
                 drawing: true,
                 round: self.round,
             }),
-            |player| player.id == drawer_id,
+            |player| player.id == self.drawer_id.unwrap(),
         );
 
         self.send_message_to_all_but(
@@ -116,7 +119,7 @@ impl Game {
                 drawing: false,
                 round: self.round,
             }),
-            &drawer_id,
+            &self.drawer_id.unwrap(),
         );
     }
 

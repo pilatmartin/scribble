@@ -224,7 +224,7 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
             }
             PlayerToServerMessage::WordPicked(message) => {
                 if let Some(game) = self.game_by_code(player_message_wrapper.game_code) {
-                    game.handle_word_picked(player_message_wrapper.player_id, message);
+                    game.handle_word_picked(message);
                 }
             }
         }
