@@ -170,7 +170,7 @@ pub fn DrawingBoard() -> impl IntoView {
 
     let register_document_mouseup_listener = move |canvas: &HtmlElement<Canvas>| {
         let canvas = canvas.clone();
-        
+
         // prevents issues with moving mouse outside of canvas while drawing
         let handle_document_mouseup = move |event: MouseEvent| {
             if !is_drawing_getter.get_untracked() {
