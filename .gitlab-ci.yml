@@ -18,8 +18,8 @@ cache: &global_cache
         - "/root/.cargo/registry"        # Cargo dependencies
 
 stages:
+    - lint
     - build
-    - test
 
 build-server:
     stage: build
@@ -60,7 +60,7 @@ build-client:
             - ""
 
 cargo_fmt_lint:
-    stage: test
+    stage: lint
     rules:
         - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
           when: always
