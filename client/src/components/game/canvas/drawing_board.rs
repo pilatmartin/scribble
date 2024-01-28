@@ -168,27 +168,13 @@ pub fn DrawingBoard() -> impl IntoView {
         handle_mouseup.forget();
     };
 
-    let register_document_mouseup_listener = move |canvas: &HtmlElement<Canvas>| {
-        let canvas = canvas.clone();
-
+    let register_document_mouseup_listener = move || {
         // prevents issues with moving mouse outside of canvas while drawing
-        let handle_document_mouseup = move |event: MouseEvent| {
-            if !is_drawing_getter.get_untracked() {
-                return;
+        let handle_document_mouseup = move |_: MouseEvent| {
+            if is_drawing_getter.get_untracked() {
+                is_drawing_setter.set_untracked(false);
+                canvas_path_setter.set_untracked(vec![]);
             }
-
-            let rect = canvas.get_bounding_client_rect();
-            let is_x = rect.left() <= event.x() as f64 && rect.right() >= event.x() as f64;
-            let is_y = rect.top() <= event.y() as f64 && rect.bottom() >= event.y() as f64;
-
-            if is_x && is_y {
-                // do not trigger when on canvas
-                return;
-            }
-
-            // stop drawing when user lifts mouse outside of canvas
-            is_drawing_setter.set_untracked(false);
-            canvas_path_setter.set_untracked(vec![]);
         };
 
         let _ = window_event_listener(ev::mouseup, handle_document_mouseup);
@@ -215,7 +201,7 @@ pub fn DrawingBoard() -> impl IntoView {
         register_mouseup_listener(&canvas);
         register_mousedown_listener(&canvas);
         register_mousemove_listener(&canvas);
-        register_document_mouseup_listener(&canvas);
+        register_document_mouseup_listener();
     });
 
     // send data after buffer is filled
