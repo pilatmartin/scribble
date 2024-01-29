@@ -1,15 +1,17 @@
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
 use common::models::messages::server_to_player::{
-    EgressChatMessage, GuessResult, PickWordMessage, TurnStartMessage,
+    EgressChatMessage, GameEndedMessage, GuessResult, PickWordMessage, TurnStartMessage,
 };
+use common::models::player::PlayerLeaderboardModel;
 use rand::seq::{IteratorRandom, SliceRandom};
 use uuid::Uuid;
 
-use crate::constants::{FALLBACK_WORDS, WORD_AMOUNT, WORD_LIST_PATH};
+use crate::constants::{DRAWER_MAX_POINTS, FALLBACK_WORDS, MAX_ROUND, WORD_AMOUNT, WORD_LIST_PATH};
 
 use super::messages::ServerToPlayerMessage;
 use super::player::Player;
@@ -21,6 +23,8 @@ pub struct Game {
     pub players: Vec<Player>,
     pub round: u8,
     pub current_word: Option<String>,
+    pub correct_guessers: HashSet<Uuid>,
+    pub drawer_id: Option<Uuid>,
 }
 
 impl Game {
@@ -31,6 +35,8 @@ impl Game {
             players: Vec::new(),
             round: 1,
             current_word: None,
+            correct_guessers: HashSet::new(),
+            drawer_id: None,
         }
     }
 
@@ -78,10 +84,10 @@ impl Game {
 
     pub fn handle_start_game(&mut self) {
         self.clear_state();
-        self.handle_turn_start();
+        self.handle_start_turn();
     }
 
-    pub fn handle_turn_start(&mut self) {
+    pub fn handle_start_turn(&mut self) {
         let words = self.pick_words();
         let drawer = self.pick_drawer();
         drawer.drawing_counter += 1;
@@ -91,15 +97,15 @@ impl Game {
             &drawer.mailbox,
         );
 
-        let drawer_id = drawer.id;
+        self.drawer_id = Some(drawer.id);
 
         self.send_message_to_all_but(
             &ServerToPlayerMessage::PickWord(PickWordMessage { words: None }),
-            &drawer_id,
+            &self.drawer_id.unwrap(),
         );
     }
 
-    pub fn handle_word_picked(&mut self, drawer_id: Uuid, message: WordPickedMessage) {
+    pub fn handle_word_picked(&mut self, message: WordPickedMessage) {
         self.current_word = Some(message.clone().word);
 
         self.send_message_to_matching(
@@ -108,7 +114,7 @@ impl Game {
                 drawing: true,
                 round: self.round,
             }),
-            |player| player.id == drawer_id,
+            |player| player.id == self.drawer_id.unwrap(),
         );
 
         self.send_message_to_all_but(
@@ -117,7 +123,71 @@ impl Game {
                 drawing: false,
                 round: self.round,
             }),
-            &drawer_id,
+            &self.drawer_id.unwrap(),
+        );
+    }
+
+    pub fn handle_end_turn(&mut self) {
+        let drawers_count = self
+            .players
+            .iter()
+            .filter(|player| player.drawing_counter == self.round)
+            .count();
+
+        let round_ended = drawers_count == self.players.len();
+        let game_ended = round_ended && self.round == MAX_ROUND;
+
+        // Calculate drawer points before state reset
+        if round_ended {
+            let p_count = self.players.len();
+            let g_count = self.correct_guessers.len();
+
+            let _drawer_points = DRAWER_MAX_POINTS * (g_count / (p_count - 1));
+            // TODO: Save drawer points
+        }
+
+        self.correct_guessers = HashSet::new();
+        self.current_word = None;
+        self.drawer_id = None;
+
+        if game_ended {
+            self.handle_game_end();
+            return;
+        } else if round_ended {
+            self.round += 1;
+        }
+
+        self.handle_start_turn();
+    }
+
+    fn handle_game_end(&self) {
+        let creator = self
+            .creator
+            .clone()
+            .expect("Creator must be defined otherwise game does not exist.");
+
+        let players: Vec<_> = self
+            .players
+            .iter()
+            .map(|player| {
+                PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
+            })
+            .collect();
+
+        self.send_message_to_all_but(
+            &ServerToPlayerMessage::GameEnded(GameEndedMessage {
+                players: players.clone(),
+                can_start: false,
+            }),
+            &creator.id,
+        );
+
+        self.send_message_to_matching(
+            &ServerToPlayerMessage::GameEnded(GameEndedMessage {
+                players,
+                can_start: true,
+            }),
+            |player| player.id == creator.id,
         );
     }
 

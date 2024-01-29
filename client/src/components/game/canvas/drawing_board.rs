@@ -14,7 +14,7 @@ use crate::{
         DEFAULT_BRUSH_SIZE_PX, SIGNAL_ACCESS_ERROR,
     },
     models::messages::PlayerToServerMessage,
-    types::{CanvasUpdateMessageSignal, TurnStartMessageSignal},
+    types::{CanvasUpdateMessageSignal, GameEndedMessageSignal, TurnStartMessageSignal},
     websocket::web_socket_connection::WebSocketConnection,
 };
 
@@ -31,14 +31,6 @@ pub fn DrawingBoard() -> impl IntoView {
     let (canvas_path_getter, canvas_path_setter) = create_signal::<Vec<Point>>(vec![]);
 
     let (canvas_enabled, set_canvas_enabled) = create_signal(false);
-    let (turn_start_message, _) =
-        use_context::<TurnStartMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
-
-    create_effect(move |_| {
-        if let Some(turn_start) = turn_start_message.get() {
-            set_canvas_enabled.set(turn_start.drawing);
-        }
-    });
 
     let set_style = move |context: &CanvasRenderingContext2d| {
         let style = &JsValue::from_str(&brush_color_getter.get_untracked());
@@ -191,6 +183,25 @@ pub fn DrawingBoard() -> impl IntoView {
             clear_context(&context);
         };
     };
+
+    let (turn_start_message, _) =
+        use_context::<TurnStartMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(turn_start) = turn_start_message.get() {
+            set_canvas_enabled.set(turn_start.drawing);
+            on_clear();
+        }
+    });
+
+    let (game_ended_message, _) =
+        use_context::<GameEndedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if game_ended_message.get().is_some() {
+            on_clear();
+        }
+    });
 
     // register mouse events
     create_effect(move |_| {

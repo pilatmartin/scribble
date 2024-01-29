@@ -12,3 +12,6 @@ pub struct IngressChatMessage {
 pub struct WordPickedMessage {
     pub word: String,
 }
+
+#[derive(Serialize, Deserialize, Clone)]
+pub struct EndTurnMessage {}

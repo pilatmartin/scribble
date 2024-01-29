@@ -1,7 +1,7 @@
 use actix::Message;
 use common::models::messages::{
     bidirectional::CanvasUpdateMessage,
-    player_to_server::{IngressChatMessage, StartGameMessage, WordPickedMessage},
+    player_to_server::{EndTurnMessage, IngressChatMessage, StartGameMessage, WordPickedMessage},
     server_to_player::{
         EgressChatMessage, GameCreatedMessage, GameEndedMessage, GameJoinedMessage,
         LeaderboardUpdateMessage, PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
@@ -17,6 +17,7 @@ pub enum PlayerToServerMessage {
     CanvasUpdate(CanvasUpdateMessage),
     IngressChat(IngressChatMessage),
     WordPicked(WordPickedMessage),
+    EndTurn(EndTurnMessage),
 }
 
 #[derive(Serialize, Deserialize, Message, Clone)]
