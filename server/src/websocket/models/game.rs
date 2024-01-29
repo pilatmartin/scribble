@@ -5,12 +5,13 @@ use std::path::Path;
 
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
 use common::models::messages::server_to_player::{
-    EgressChatMessage, GuessResult, PickWordMessage, TurnStartMessage,
+    EgressChatMessage, GameEndedMessage, GuessResult, PickWordMessage, TurnStartMessage,
 };
+use common::models::player::PlayerLeaderboardModel;
 use rand::seq::{IteratorRandom, SliceRandom};
 use uuid::Uuid;
 
-use crate::constants::{FALLBACK_WORDS, WORD_AMOUNT, WORD_LIST_PATH};
+use crate::constants::{DRAWER_MAX_POINTS, FALLBACK_WORDS, MAX_ROUND, WORD_AMOUNT, WORD_LIST_PATH};
 
 use super::messages::ServerToPlayerMessage;
 use super::player::Player;
@@ -83,10 +84,10 @@ impl Game {
 
     pub fn handle_start_game(&mut self) {
         self.clear_state();
-        self.handle_turn_start();
+        self.handle_start_turn();
     }
 
-    pub fn handle_turn_start(&mut self) {
+    pub fn handle_start_turn(&mut self) {
         let words = self.pick_words();
         let drawer = self.pick_drawer();
         drawer.drawing_counter += 1;
@@ -123,6 +124,70 @@ impl Game {
                 round: self.round,
             }),
             &self.drawer_id.unwrap(),
+        );
+    }
+
+    pub fn handle_end_turn(&mut self) {
+        let drawers_count = self
+            .players
+            .iter()
+            .filter(|player| player.drawing_counter == self.round)
+            .count();
+
+        let round_ended = drawers_count == self.players.len();
+        let game_ended = round_ended && self.round == MAX_ROUND;
+
+        // Calculate drawer points before state reset
+        if round_ended {
+            let p_count = self.players.len();
+            let g_count = self.correct_guessers.len();
+
+            let _drawer_points = DRAWER_MAX_POINTS * (g_count / (p_count - 1));
+            // TODO: Save drawer points
+        }
+
+        self.correct_guessers = HashSet::new();
+        self.current_word = None;
+        self.drawer_id = None;
+
+        if game_ended {
+            self.handle_game_end();
+            return;
+        } else if round_ended {
+            self.round += 1;
+        }
+
+        self.handle_start_turn();
+    }
+
+    fn handle_game_end(&self) {
+        let creator = self
+            .creator
+            .clone()
+            .expect("Creator must be defined otherwise game does not exist.");
+
+        let players: Vec<_> = self
+            .players
+            .iter()
+            .map(|player| {
+                PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
+            })
+            .collect();
+
+        self.send_message_to_all_but(
+            &ServerToPlayerMessage::GameEnded(GameEndedMessage {
+                players: players.clone(),
+                can_start: false,
+            }),
+            &creator.id,
+        );
+
+        self.send_message_to_matching(
+            &ServerToPlayerMessage::GameEnded(GameEndedMessage {
+                players,
+                can_start: true,
+            }),
+            |player| player.id == creator.id,
         );
     }
 

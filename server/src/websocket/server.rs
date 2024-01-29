@@ -230,6 +230,11 @@ impl Handler<PlayerToServerMessageWrapper> for Server {
                     game.handle_word_picked(message);
                 }
             }
+            PlayerToServerMessage::EndTurn(_) => {
+                if let Some(game) = self.game_by_code(player_message_wrapper.game_code) {
+                    game.handle_end_turn();
+                }
+            }
         }
     }
 }
