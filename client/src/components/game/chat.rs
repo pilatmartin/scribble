@@ -101,15 +101,27 @@ pub fn Chat() -> impl IntoView {
         }
     });
 
+    create_effect(move |_| {
+        messages.get();
+        let message_list = document().get_element_by_id("message-list").unwrap();
+        message_list.set_scroll_top(message_list.scroll_height());
+    });
+
     view! {
         <div class="order-2 bg-white rounded-lg xl:w-1/4 xl:order-3">
-            <ul class="h-52 xl:h-[560px] overflow-y-auto">
+            <ul id="message-list" class="h-52 xl:h-[560px] overflow-y-auto">
                 <For
                     each=move || messages.get().clone()
                     key=|message| message.id.clone()
                     children=move |message| {
                         let color = message.color.to_string();
-                        view! { <li class="p-2" style=format!("color:{color}")>{message.name} : {message.message}</li> }
+                        view! {
+                            <li class="p-2" style=format!("color:{color}")>
+                                {message.name}
+                                :
+                                {message.message}
+                            </li>
+                        }
                     }
                 />
 
