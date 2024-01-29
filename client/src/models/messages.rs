@@ -2,8 +2,9 @@ use common::models::messages::{
     bidirectional::CanvasUpdateMessage,
     player_to_server::{IngressChatMessage, StartGameMessage, WordPickedMessage},
     server_to_player::{
-        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage,
-        PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage, TurnStartMessage,
+        EgressChatMessage, GameCreatedMessage, GameEndedMessage, GameJoinedMessage,
+        LeaderboardUpdateMessage, PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
+        TurnStartMessage,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,7 @@ pub enum ServerToPlayerMessage {
     TurnStart(TurnStartMessage),
     GameCreated(GameCreatedMessage),
     GameJoined(GameJoinedMessage),
+    GameEnded(GameEndedMessage),
     PlayerJoined(PlayerJoinedMessage),
     PlayerLeft(PlayerLeftMessage),
     LeaderboardUpdate(LeaderboardUpdateMessage),
