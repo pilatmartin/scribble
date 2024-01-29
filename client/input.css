@@ -1,3 +1,20 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@font-face {
+    font-family: JustMeAgainDownHere;
+    src: url(JustMeAgainDownHere-Regular.ttf);
+}
+
+* {
+    font-family: JustMeAgainDownHere;
+    font-size: large;
+}
+
+.home-page {
+    background-image: url(sssplatter.svg);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 95dvh;
+}

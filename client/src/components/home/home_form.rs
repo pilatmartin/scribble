@@ -104,48 +104,49 @@ pub fn HomeForm() -> impl IntoView {
 
     view! {
         <NotificationList/>
-        <div class="max-w-3xl mx-auto my-0 text-center">
+        <div class="max-w-3xl p-5 mx-auto my-0 text-center bg-white rounded-md shadow-tile">
             <div class="flex flex-col items-center gap-2">
-                <form class="flex flex-col items-center">
-                    <div class="flex flex-col w-full max-w-xs">
+                <h1 class="text-9xl text-primary">Scribble</h1>
+                <form class="flex flex-col items-center w-full">
+                    <div class="flex flex-col w-4/5">
                         <input
                             type="text"
                             placeholder="Username"
-                            class=" input input-bordered"
+                            class="box-border text-2xl border-2 shadow-lg focus-visible:shadow-xl input input-bordered focus-visible:outline-transparent border-secondary focus-within:border-secondary"
                             node_ref=username_input
                             on:input=move |_| {
                                 validate_inputs(FormValidation::Create);
                             }
                         />
 
-                        <span class="w-full h-4 p-0 m-0 text-xs font-semibold text-left text-error">
+                        <span class="w-full h-6 p-0 m-0 font-semibold text-left text-md text-error">
                             {username_error}
                         </span>
                         <button
                             type="button"
-                            class="text-lg btn btn-secondary btn-wide"
+                            class="w-1/2 mx-auto text-2xl text-white shadow-lg btn btn-secondary"
                             on:click=on_new_game
                         >
-                            Create new game
+                            Create
                         </button>
                     </div>
-                    <div class="divider"></div>
-                    <div class="flex flex-col w-full max-w-xs">
+                    <div class="w-20 mx-auto divider"></div>
+                    <div class="flex flex-col w-4/5">
                         <input
                             type="text"
                             placeholder="Game code (1000-9999)"
-                            class="input input-bordered"
+                            class="box-border text-2xl border-2 shadow-lg focus-visible:shadow-xl input input-bordered focus-visible:outline-transparent border-accent focus-within:border-accent"
                             node_ref=gamecode_input
                         />
-                        <span class="w-full h-4 p-0 m-0 text-xs font-semibold text-left text-error">
+                        <span class="w-full h-6 p-0 m-0 font-semibold text-left text-md text-error">
                             {gamecode_error}
                         </span>
                         <button
                             type="button"
-                            class="text-lg btn btn-primary btn-wide"
+                            class="w-1/2 mx-auto text-2xl shadow-lg btn btn-accent"
                             on:click=on_join_game
                         >
-                            Join game
+                            Join
                         </button>
                     </div>
                 </form>
