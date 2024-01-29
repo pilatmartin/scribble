@@ -1,6 +1,9 @@
 use std::{cell::RefCell, rc::Rc};
 
-use common::models::messages::player_to_server::{StartGameMessage, WordPickedMessage};
+use common::models::{
+    messages::player_to_server::{StartGameMessage, WordPickedMessage},
+    player::PlayerLeaderboardModel,
+};
 use leptos::*;
 use leptos_router::{use_navigate, NavigateOptions, State};
 
@@ -10,16 +13,22 @@ use crate::{
             canvas::drawing_board::DrawingBoard, chat::Chat, game_header::GameHeader,
             leaderboard::game_leaderboard::Leaderboard,
         },
-        overlay::Overlay,
+        overlay::{
+            overlay_buttons::OverlayButtons, overlay_leaderboard::OverlayLeaderboard,
+            overlay_wrapper::OverlayWrapper,
+        },
     },
-    constants::SIGNAL_ACCESS_ERROR,
+    constants::{
+        LEADERBOARD_TEXT, PICK_WORD_TEXT, SIGNAL_ACCESS_ERROR, START_GAME_TEXT,
+        WAIT_FOR_DRAWER_TEXT, WAIT_FOR_START_TEXT, WAIT_OR_START_TEXT,
+    },
     models::{
         button::{ButtonData, ButtonType},
         messages::PlayerToServerMessage,
     },
     types::{
-        GameCreatedMessageSignal, GameJoinedMessageSignal, PickWordMessageSignal, ShowGameSignal,
-        TurnStartMessageSignal,
+        GameCreatedMessageSignal, GameEndedMessageSignal, GameJoinedMessageSignal,
+        PickWordMessageSignal, ShowGameSignal, TurnStartMessageSignal,
     },
     websocket::web_socket_connection::WebSocketConnection,
 };
@@ -29,6 +38,8 @@ pub fn GamePage() -> impl IntoView {
     let (overlay_shown, set_overlay_shown) = create_signal(false);
     let (overlay_header, set_overlay_header) = create_signal(String::new());
     let (overlay_buttons, set_overlay_buttons) = create_signal::<Vec<ButtonData<_>>>(Vec::new());
+    let (overlay_leaderboard, set_overlay_leaderboard) =
+        create_signal::<Vec<PlayerLeaderboardModel>>(Vec::new());
 
     let (game_code, set_game_code) = create_signal::<u16>(0);
 
@@ -84,9 +95,9 @@ pub fn GamePage() -> impl IntoView {
 
     create_effect(move |_| {
         if let Some(game_created) = game_created_message.get() {
-            set_overlay_header.set("Wait for players or start game".to_string());
+            set_overlay_header.set(WAIT_OR_START_TEXT.to_string());
             set_overlay_buttons.set(vec![ButtonData {
-                text: "Start game".to_string(),
+                text: START_GAME_TEXT.to_string(),
                 on_click: on_overlay_button_click,
                 disabled: false,
                 button_type: ButtonType::StartGame,
@@ -101,7 +112,7 @@ pub fn GamePage() -> impl IntoView {
 
     create_effect(move |_| {
         if let Some(game_joined) = game_joined_message.get() {
-            set_overlay_header.set("Wait for creator to start game".to_string());
+            set_overlay_header.set(WAIT_FOR_START_TEXT.to_string());
             set_overlay_shown.set(true);
             set_game_code.set(game_joined.game_code);
         }
@@ -111,8 +122,10 @@ pub fn GamePage() -> impl IntoView {
 
     create_effect(move |_| {
         if let Some(pick_word) = pick_word_message.get() {
+            set_overlay_leaderboard.set(Vec::new());
+
             if let Some(words) = pick_word.words {
-                set_overlay_header.set("Pick word to draw!".to_string());
+                set_overlay_header.set(PICK_WORD_TEXT.to_string());
 
                 let new_buttons: Vec<ButtonData<_>> = words
                     .into_iter()
@@ -126,7 +139,7 @@ pub fn GamePage() -> impl IntoView {
 
                 set_overlay_buttons.set(new_buttons);
             } else {
-                set_overlay_header.set("Wait the drawer to pick word!".to_string());
+                set_overlay_header.set(WAIT_FOR_DRAWER_TEXT.to_string());
                 set_overlay_buttons.set(Vec::new());
             }
         }
@@ -138,6 +151,29 @@ pub fn GamePage() -> impl IntoView {
     create_effect(move |_| {
         if turn_start_message.get().is_some() {
             set_overlay_shown.set(false);
+        }
+    });
+
+    let (game_ended_message, _) =
+        use_context::<GameEndedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(game_ended) = game_ended_message.get() {
+            set_overlay_header.set(LEADERBOARD_TEXT.to_string());
+
+            if game_ended.can_start {
+                set_overlay_buttons.set(vec![ButtonData {
+                    text: START_GAME_TEXT.to_string(),
+                    on_click: on_overlay_button_click,
+                    disabled: false,
+                    button_type: ButtonType::StartGame,
+                }]);
+            } else {
+                set_overlay_buttons.set(Vec::new());
+            }
+
+            set_overlay_leaderboard.set(game_ended.players);
+            set_overlay_shown.set(true);
         }
     });
 
@@ -158,7 +194,14 @@ pub fn GamePage() -> impl IntoView {
                     <Leaderboard/>
 
                     <div class="relative order-1 xl:order-2">
-                        <Overlay shown=overlay_shown buttons=overlay_buttons header=overlay_header/>
+                        <OverlayWrapper shown=overlay_shown header=overlay_header>
+                            <Show when=move || { !overlay_leaderboard.get().is_empty() }>
+                                <OverlayLeaderboard players=overlay_leaderboard.get()/>
+                            </Show>
+                            <Show when=move || { !overlay_buttons.get().is_empty() }>
+                                <OverlayButtons buttons=overlay_buttons/>
+                            </Show>
+                        </OverlayWrapper>
                         <DrawingBoard/>
                     </div>
 
