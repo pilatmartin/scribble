@@ -106,7 +106,7 @@ pub fn HomeForm() -> impl IntoView {
         <NotificationList/>
         <div class="max-w-3xl p-5 mx-auto my-0 text-center bg-white rounded-md shadow-tile">
             <div class="flex flex-col items-center gap-2">
-                <h1 class="text-9xl text-primary">Scribble</h1>
+                <h1 class="mb-5 leading-[0.6] text-9xl text-primary">Scribble</h1>
                 <form class="flex flex-col items-center w-full">
                     <div class="flex flex-col w-4/5">
                         <input
