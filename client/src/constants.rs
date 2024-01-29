@@ -22,3 +22,11 @@ pub const PLAYER_MESSAGE_MAX_LENGTH: usize = 100;
 
 // GameHeader
 pub const TURN_DURATION: Duration = Duration::from_secs(90);
+
+// Overlay
+pub const WAIT_OR_START_TEXT: &str = "Wait for players or start game";
+pub const WAIT_FOR_START_TEXT: &str = "Wait for the creator to start game";
+pub const START_GAME_TEXT: &str = "Start game";
+pub const PICK_WORD_TEXT: &str = "Pick word to draw!";
+pub const WAIT_FOR_DRAWER_TEXT: &str = "Wait for the drawer to pick word!";
+pub const LEADERBOARD_TEXT: &str = "Leaderboard";

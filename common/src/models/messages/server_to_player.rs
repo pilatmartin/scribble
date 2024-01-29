@@ -19,6 +19,12 @@ pub struct GameJoinedMessage {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
+pub struct GameEndedMessage {
+    pub players: Vec<PlayerLeaderboardModel>,
+    pub can_start: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone)]
 pub struct PlayerJoinedMessage {
     pub id: String,
     pub player_id: String,

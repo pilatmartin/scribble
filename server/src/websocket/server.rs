@@ -148,6 +148,9 @@ impl Handler<Connect> for Server {
         );
 
         if let Some(game) = self.games.get_mut(&msg.game_code) {
+            if game.players.is_empty() {
+                game.creator = Some(new_player.clone());
+            }
             game.players.push(new_player);
 
             let players = game

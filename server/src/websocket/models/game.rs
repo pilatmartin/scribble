@@ -18,6 +18,7 @@ use super::player::Player;
 #[derive(Default, Debug)]
 pub struct Game {
     pub code: u16,
+    pub creator: Option<Player>,
     pub players: Vec<Player>,
     pub round: u8,
     pub current_word: Option<String>,
@@ -29,6 +30,7 @@ impl Game {
     pub fn new(code: u16) -> Self {
         Self {
             code,
+            creator: None,
             players: Vec::new(),
             round: 1,
             current_word: None,
@@ -80,6 +82,7 @@ impl Game {
     }
 
     pub fn handle_start_game(&mut self) {
+        self.clear_state();
         self.handle_turn_start();
     }
 
@@ -205,6 +208,15 @@ impl Game {
             .collect();
 
         words
+    }
+
+    fn clear_state(&mut self) {
+        self.round = 1;
+        self.current_word = None;
+        self.players
+            .iter_mut()
+            .for_each(|player| player.drawing_counter = 0);
+        // TODO clear necessary stuff
     }
 }
 

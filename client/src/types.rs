@@ -1,8 +1,9 @@
 use common::models::messages::{
     bidirectional::CanvasUpdateMessage,
     server_to_player::{
-        EgressChatMessage, GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage,
-        PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage, TurnStartMessage,
+        EgressChatMessage, GameCreatedMessage, GameEndedMessage, GameJoinedMessage,
+        LeaderboardUpdateMessage, PickWordMessage, PlayerJoinedMessage, PlayerLeftMessage,
+        TurnStartMessage,
     },
 };
 use leptos::{ReadSignal, WriteSignal};
@@ -14,6 +15,8 @@ pub type Signal<T> = (ReadSignal<T>, WriteSignal<T>);
 pub type GameCreatedMessageSignal = Signal<Option<GameCreatedMessage>>;
 
 pub type GameJoinedMessageSignal = Signal<Option<GameJoinedMessage>>;
+
+pub type GameEndedMessageSignal = Signal<Option<GameEndedMessage>>;
 
 pub type PickWordMessageSignal = Signal<Option<PickWordMessage>>;
 

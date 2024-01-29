@@ -1,10 +1,10 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{borrow::Borrow, cell::RefCell, rc::Rc};
 
 use common::models::{
     canvas::{Path, Point},
     messages::bidirectional::CanvasUpdateMessage,
 };
-use leptos::*;
+use leptos::{html::Canvas, *};
 use wasm_bindgen::{closure::Closure, JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, MouseEvent};
 
@@ -87,74 +87,98 @@ pub fn DrawingBoard() -> impl IntoView {
         }
     };
 
-    // send data after buffer is filled
-    create_effect(move |_| {
-        let path = canvas_path_getter.get();
+    let register_mousedown_listener = move |canvas: &HtmlElement<Canvas>| {
+        let handle_mousedown = Closure::wrap(Box::new(move |event: MouseEvent| {
+            let Some(context) = get_context() else {
+                return;
+            };
 
-        if path.len() < CANVAS_PIXEL_BUFFER_SIZE {
-            return;
-        }
-
-        let path = canvas_path_getter.get_untracked();
-        canvas_path_setter.set_untracked(vec![]);
-
-        let message = CanvasUpdateMessage {
-            path: Some(Path {
-                path,
-                style: brush_color_getter.get_untracked(),
-                size: brush_size_getter.get_untracked(),
-            }),
-            clear: false,
-        };
-
-        send_canvas_update(message);
-    });
-
-    let handle_mousedown = Closure::wrap(Box::new(move |event: MouseEvent| {
-        let Some(context) = get_context() else {
-            return;
-        };
-
-        let x: f64 = event.offset_x().into();
-        let y: f64 = event.offset_y().into();
-
-        is_drawing_setter.set(true);
-        context.begin_path();
-        context.move_to(x, y);
-    }) as Box<dyn FnMut(_)>);
-
-    let handle_mousemove = Closure::wrap(Box::new(move |event: MouseEvent| {
-        let Some(context) = get_context() else {
-            return;
-        };
-
-        if is_drawing_getter.get_untracked() {
             let x: f64 = event.offset_x().into();
             let y: f64 = event.offset_y().into();
 
-            canvas_path_setter.update(|path| path.push(Point { x, y }));
-            context.line_to(x, y);
-            context.stroke();
-        }
-    }) as Box<dyn FnMut(_)>);
+            is_drawing_setter.set_untracked(true);
+            context.begin_path();
+            context.move_to(x, y);
+        }) as Box<dyn FnMut(_)>);
 
-    let handle_mouseup = Closure::wrap(Box::new(move |_: MouseEvent| {
-        is_drawing_setter.set(false);
+        let _ = canvas.add_event_listener_with_callback(
+            "mousedown",
+            handle_mousedown.as_ref().unchecked_ref(),
+        );
 
-        let path = canvas_path_getter.get_untracked();
-        canvas_path_setter.set_untracked(vec![]);
+        handle_mousedown.forget();
+    };
 
-        let message = CanvasUpdateMessage {
-            path: Some(Path {
-                path,
-                style: brush_color_getter.get_untracked(),
-                size: brush_size_getter.get_untracked(),
-            }),
-            clear: false,
+    let register_mousemove_listener = move |canvas: &HtmlElement<Canvas>| {
+        let handle_mousemove = Closure::wrap(Box::new(move |event: MouseEvent| {
+            let Some(context) = get_context() else {
+                return;
+            };
+
+            if is_drawing_getter.get_untracked() {
+                let x: f64 = event.offset_x().into();
+                let y: f64 = event.offset_y().into();
+
+                canvas_path_setter.update(|path| {
+                    path.push(Point { x, y });
+
+                    // remove already sent Point
+                    if path.len() > CANVAS_PIXEL_BUFFER_SIZE {
+                        path.remove(0);
+                    }
+                });
+                context.line_to(x, y);
+                context.stroke();
+            }
+        }) as Box<dyn FnMut(_)>);
+
+        let _ = canvas.add_event_listener_with_callback(
+            "mousemove",
+            handle_mousemove.as_ref().unchecked_ref(),
+        );
+
+        handle_mousemove.forget();
+    };
+
+    let register_mouseup_listener = move |canvas: &HtmlElement<Canvas>| {
+        let handle_mouseup = Closure::wrap(Box::new(move |_: MouseEvent| {
+            is_drawing_setter.set(false);
+
+            let path = canvas_path_getter.get_untracked();
+            canvas_path_setter.set(vec![]);
+
+            let message = CanvasUpdateMessage {
+                path: Some(Path {
+                    path,
+                    style: brush_color_getter.get_untracked(),
+                    size: brush_size_getter.get_untracked(),
+                }),
+                clear: false,
+            };
+
+            // send leftover pixels
+            send_canvas_update(message);
+        }) as Box<dyn FnMut(_)>);
+
+        let _ = canvas.add_event_listener_with_callback(
+            "mouseup",
+            handle_mouseup.borrow().as_ref().unchecked_ref(),
+        );
+
+        handle_mouseup.forget();
+    };
+
+    let register_document_mouseup_listener = move || {
+        // prevents issues with moving mouse outside of canvas while drawing
+        let handle_document_mouseup = move |_: MouseEvent| {
+            if is_drawing_getter.get_untracked() {
+                is_drawing_setter.set_untracked(false);
+                canvas_path_setter.set_untracked(vec![]);
+            }
         };
 
-        send_canvas_update(message);
-    }) as Box<dyn FnMut(_)>);
+        let _ = window_event_listener(ev::mouseup, handle_document_mouseup);
+    };
 
     let on_clear = move || {
         if let Some(context) = get_context() {
@@ -174,18 +198,32 @@ pub fn DrawingBoard() -> impl IntoView {
             return;
         };
 
-        let _ = canvas.add_event_listener_with_callback(
-            "mousedown",
-            handle_mousedown.as_ref().unchecked_ref(),
-        );
+        register_mouseup_listener(&canvas);
+        register_mousedown_listener(&canvas);
+        register_mousemove_listener(&canvas);
+        register_document_mouseup_listener();
+    });
 
-        let _ = canvas.add_event_listener_with_callback(
-            "mousemove",
-            handle_mousemove.as_ref().unchecked_ref(),
-        );
+    // send data after buffer is filled
+    create_effect(move |_| {
+        let path = canvas_path_getter.get();
 
-        let _ = canvas
-            .add_event_listener_with_callback("mouseup", handle_mouseup.as_ref().unchecked_ref());
+        if path.len() < CANVAS_PIXEL_BUFFER_SIZE {
+            return;
+        }
+
+        let path = canvas_path_getter.get_untracked();
+
+        let message = CanvasUpdateMessage {
+            path: Some(Path {
+                path,
+                style: brush_color_getter.get_untracked(),
+                size: brush_size_getter.get_untracked(),
+            }),
+            clear: false,
+        };
+
+        send_canvas_update(message);
     });
 
     // react to incoming canvas updates
