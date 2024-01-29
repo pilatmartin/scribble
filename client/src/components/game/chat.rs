@@ -102,7 +102,6 @@ pub fn Chat() -> impl IntoView {
     });
 
     create_effect(move |_| {
-        logging::log!("{:?}", "drz hubu debil");
         messages.get();
         let message_list = document().get_element_by_id("message-list").unwrap();
         message_list.set_scroll_top(message_list.scroll_height());
