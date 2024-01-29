@@ -1,10 +1,12 @@
-use std::{ops::Add, time::Duration};
+use std::{cell::RefCell, ops::Add, rc::Rc, time::Duration};
 
 use crate::{
     constants::{SIGNAL_ACCESS_ERROR, TURN_DURATION},
-    models::game::TurnData,
-    types::TurnStartMessageSignal,
+    models::{game::TurnData, messages::PlayerToServerMessage},
+    types::{GameEndedMessageSignal, PickWordMessageSignal, TurnStartMessageSignal},
+    websocket::web_socket_connection::WebSocketConnection,
 };
+use common::models::messages::player_to_server::EndTurnMessage;
 use leptos::*;
 use rand::seq::IteratorRandom;
 
@@ -47,6 +49,21 @@ pub fn GameHeader() -> impl IntoView {
     let subtract_turn_timer = move || {
         if turn_timer.get() > 0 {
             set_turn_timer.set(turn_timer.get() - 1);
+        } else if turn_data.get_untracked().drawing {
+            let ws = use_context::<Rc<RefCell<Option<WebSocketConnection>>>>();
+
+            if let Some(ws) = ws {
+                spawn_local(async move {
+                    match Rc::clone(&ws).borrow_mut().as_mut() {
+                        Some(ws) => {
+                            let _ = ws
+                                .send_message(PlayerToServerMessage::EndTurn(EndTurnMessage {}))
+                                .await;
+                        }
+                        None => logging::warn!("Websocket was not initialized"),
+                    }
+                });
+            }
         }
     };
 
@@ -82,21 +99,49 @@ pub fn GameHeader() -> impl IntoView {
         }
     });
 
-    // TODO: clear intervals on turn end
+    let reset_timers = move || {
+        if let Some(Ok(hint_interval)) = hint_interval.get_untracked() {
+            hint_interval.clear();
+        }
+
+        if let Some(Ok(turn_interval)) = turn_interval.get_untracked() {
+            turn_interval.clear();
+        }
+
+        set_turn_timer(TURN_DURATION.as_secs());
+    };
+
+    let (pick_word_message, _) = use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if pick_word_message.get().is_some() {
+            reset_timers();
+        }
+    });
+
+    let (game_ended_message, _) =
+        use_context::<GameEndedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if game_ended_message.get().is_some() {
+            reset_timers();
+        }
+    });
 
     view! {
         <div class="flex justify-between bg-white rounded-lg p-2 font-semibold">
-            <p>Round {turn_data.get_untracked().round}</p>
             <Show
                 when=move || turn_data.get().drawing
                 fallback=move || {
                     view! {
+                        <p>Round {turn_data.get().round}</p>
                         <p>Guess: {hint.get()}</p>
                         <p>Time: {turn_timer()}</p>
                     }
                 }
             >
 
+                <p>Round {turn_data.get().round}</p>
                 <p>Draw: {turn_data.get().word}</p>
                 <p>Time: {turn_timer()}</p>
             </Show>
