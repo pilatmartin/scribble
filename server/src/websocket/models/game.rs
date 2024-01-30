@@ -28,6 +28,7 @@ pub struct Game {
     pub correct_guessers: HashSet<Uuid>,
     pub drawer_id: Option<Uuid>,
     pub turn_start: Option<Instant>,
+    pub started: bool,
 }
 
 impl Game {
@@ -41,6 +42,7 @@ impl Game {
             correct_guessers: HashSet::new(),
             drawer_id: None,
             turn_start: None,
+            started: false,
         }
     }
 
@@ -127,6 +129,8 @@ impl Game {
     }
 
     pub fn handle_start_game(&mut self) {
+        self.started = true;
+
         self.clear_state();
         self.handle_start_turn();
     }
@@ -209,7 +213,7 @@ impl Game {
         self.handle_start_turn();
     }
 
-    fn handle_game_end(&self) {
+    fn handle_game_end(&mut self) {
         let creator = self
             .creator
             .clone()
@@ -232,6 +236,8 @@ impl Game {
             }),
             |player| player.id == creator.id,
         );
+
+        self.started = false;
     }
 
     pub fn send_message_to_all(&self, message: &ServerToPlayerMessage) {
@@ -386,5 +392,6 @@ impl Game {
 pub enum GameState {
     BeingCreated,
     Existing,
+    InProgress,
     NonExisting,
 }
