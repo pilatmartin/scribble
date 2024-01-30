@@ -6,7 +6,6 @@ use common::models::messages::server_to_player::{
     GameCreatedMessage, GameJoinedMessage, LeaderboardUpdateMessage, PlayerJoinedMessage,
     PlayerLeftMessage,
 };
-use common::models::player::PlayerLeaderboardModel;
 use rand::Rng;
 use std::collections::hash_map::Entry;
 use std::collections::HashMap;
@@ -95,18 +94,12 @@ impl Handler<Disconnect> for Server {
             if game.players.len() > 1 {
                 game.players.retain(|player| player.id != msg.player_id);
 
-                let players = game
-                    .players
-                    .iter()
-                    .map(|player| {
-                        PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
-                    })
-                    .collect();
+                let players = game.compute_leaderboard();
 
                 self.send_message_to_all_in_game(
                     &ServerToPlayerMessage::LeaderboardUpdate(LeaderboardUpdateMessage { players }),
                     msg.game_code,
-                )
+                );
             } else {
                 //only one in the lobby, remove it entirely
                 self.games.remove(&msg.game_code);
@@ -153,14 +146,7 @@ impl Handler<Connect> for Server {
             }
             game.players.push(new_player);
 
-            let players = game
-                .players
-                .iter()
-                .map(|player| {
-                    PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
-                })
-                .collect();
-
+            let players = game.compute_leaderboard();
             self.send_message_to_all_in_game(
                 &ServerToPlayerMessage::PlayerJoined(PlayerJoinedMessage {
                     id: Uuid::new_v4().to_string(),

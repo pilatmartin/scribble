@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -6,7 +6,8 @@ use std::time::Instant;
 
 use common::models::messages::player_to_server::{IngressChatMessage, WordPickedMessage};
 use common::models::messages::server_to_player::{
-    EgressChatMessage, GameEndedMessage, GuessResult, PickWordMessage, TurnStartMessage,
+    EgressChatMessage, GameEndedMessage, GuessResult, LeaderboardUpdateMessage, PickWordMessage,
+    TurnStartMessage,
 };
 use common::models::player::PlayerLeaderboardModel;
 use rand::seq::{IteratorRandom, SliceRandom};
@@ -76,7 +77,7 @@ impl Game {
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
                         from: player.username.clone(),
-                        text: format!("{} guessed correctly!", player.username),
+                        text: "guessed correctly!".to_string(),
                         guess_result: GuessResult::Correct,
                     }),
                     &from_id,
@@ -88,10 +89,19 @@ impl Game {
                 let guesser_points = self.seconds_remaining() + p_count - 2 - g_count;
                 self.increase_points_to_player_by_id(guesser_points, from_id);
 
-                println!("players and scores");
-                for player in &self.players {
-                    println!("{}: {}", player.username.clone(), player.points);
-                }
+                // TODO: Remove this
+                let players = self.compute_leaderboard();
+                println!("*****computed players:");
+                players
+                    .iter()
+                    .for_each(|p| println!("{}: {}", p.name, p.score));
+                // TODO: Until here
+
+                self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
+                    LeaderboardUpdateMessage {
+                        players: self.compute_leaderboard(),
+                    },
+                ));
 
                 if self.correct_guessers.len() == self.players.len() - 1 {
                     self.handle_end_turn();
@@ -174,13 +184,25 @@ impl Game {
         let game_ended = round_ended && self.round == MAX_ROUND;
 
         // Calculate drawer points before state reset
-        if round_ended {
-            let p_count = self.players.len() as u64;
-            let g_count = self.correct_guessers.len() as u64;
+        let p_count = self.players.len() as u64;
+        let g_count = self.correct_guessers.len() as u64;
 
-            let drawer_points = DRAWER_MAX_POINTS as u64 * (g_count / (p_count - 1));
-            self.increase_points_to_player_by_id(drawer_points, self.drawer_id.unwrap());
-        }
+        let drawer_points = DRAWER_MAX_POINTS as u64 * (g_count / (p_count - 1));
+        self.increase_points_to_player_by_id(drawer_points, self.drawer_id.unwrap());
+
+        // TODO: Remove this
+        let players = self.compute_leaderboard();
+        println!("*****computed players:");
+        players
+            .iter()
+            .for_each(|p| println!("{}: {}", p.name, p.score));
+        // TODO: Until here
+
+        self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
+            LeaderboardUpdateMessage {
+                players: self.compute_leaderboard(),
+            },
+        ));
 
         self.correct_guessers = HashSet::new();
         self.current_word = None;
@@ -206,7 +228,12 @@ impl Game {
             .players
             .iter()
             .map(|player| {
-                PlayerLeaderboardModel::new(player.id.to_string(), player.clone().username)
+                PlayerLeaderboardModel::new(
+                    player.id.to_string(),
+                    player.clone().username,
+                    player.points,
+                    self.position_of(player.id),
+                )
             })
             .collect();
 
@@ -328,6 +355,35 @@ impl Game {
         self.correct_guessers = HashSet::new();
         self.turn_start = None;
         // TODO clear necessary stuff
+    }
+
+    pub fn compute_leaderboard(&self) -> Vec<PlayerLeaderboardModel> {
+        self.players
+            .iter()
+            .map(|player| {
+                PlayerLeaderboardModel::new(
+                    player.id.to_string(),
+                    player.username.clone(),
+                    player.points,
+                    self.position_of(player.id),
+                )
+            })
+            .collect()
+    }
+
+    fn position_of(&self, player_id: Uuid) -> u16 {
+        let points: BTreeSet<u64> = self.players.iter().map(|p| p.points).collect();
+        let player_points = match self.get_player_by_id(player_id) {
+            Some(player) => player.points,
+            None => 0,
+        };
+
+        for p in points.iter().enumerate() {
+            if *p.1 == player_points {
+                return p.0 as u16 + 1;
+            }
+        }
+        1
     }
 
     fn seconds_remaining(&self) -> u64 {
