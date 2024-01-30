@@ -1,15 +1,16 @@
 use std::{cell::RefCell, rc::Rc};
 
 use common::models::messages::player_to_server::IngressChatMessage;
-use common::models::messages::server_to_player::{EgressChatMessage, GuessResult};
+use common::models::messages::server_to_player::GuessResult;
 use leptos::*;
 use web_sys::SubmitEvent;
 
 use crate::models::player::MessageColor;
+use crate::types::GameEndedMessageSignal;
 use crate::{
     constants::{PLAYER_MESSAGE_MAX_LENGTH, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
     models::{messages::PlayerToServerMessage, player::PlayerChatMessageModel},
-    types::{EgressChatMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal},
+    types::{EgressChatMessageSignal, PlayerJoinedMessageSignal, PlayerLeftMessageSignal, PickWordMessageSignal},
     websocket::web_socket_connection::WebSocketConnection,
 };
 
@@ -98,6 +99,25 @@ pub fn Chat() -> impl IntoView {
                     },
                 })
             });
+        }
+    });
+
+    let (pick_word_message, _) = use_context::<PickWordMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if let Some(pick_word) = pick_word_message.get() {
+            let chat_input_element = chat_input().expect(USERNAME_INPUT_ACCESS_ERROR);
+            chat_input_element.set_disabled(pick_word.words.is_some());
+        }
+    });
+
+    let (game_ended_message, _) =
+        use_context::<GameEndedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
+
+    create_effect(move |_| {
+        if game_ended_message.get().is_some() {
+            let chat_input_element = chat_input().expect(USERNAME_INPUT_ACCESS_ERROR);
+            chat_input_element.set_disabled(false);
         }
     });
 

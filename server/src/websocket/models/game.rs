@@ -45,6 +45,13 @@ impl Game {
     }
 
     pub fn handle_chat_message(&mut self, from_id: Uuid, message: IngressChatMessage) {
+        // Drawer is not able to write messages
+        if let Some(drawer_id) = self.drawer_id {
+            if drawer_id == from_id {
+                return;
+            }
+        }
+
         let Some(player) = self.get_player_by_id(from_id) else {
             return;
         };

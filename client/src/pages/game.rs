@@ -5,7 +5,7 @@ use common::models::{
     player::PlayerLeaderboardModel,
 };
 use leptos::*;
-use leptos_router::{use_navigate, NavigateOptions, State};
+use leptos_router::{use_navigate, NavigateOptions};
 
 use crate::{
     components::{
