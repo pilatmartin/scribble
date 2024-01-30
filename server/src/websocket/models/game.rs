@@ -62,7 +62,7 @@ impl Game {
                     Player::send_message(
                         &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                             id: Uuid::new_v4().to_string(),
-                            from: player.username.clone(),
+                            from: "Server".to_string(),
                             text: "You have already guessed correctly!".to_string(),
                             guess_result: GuessResult::Correct,
                         }),
@@ -74,7 +74,7 @@ impl Game {
                 Player::send_message(
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
-                        from: player.username.clone(),
+                        from: "Server".to_string(),
                         text: "Your guess is correct!".to_string(),
                         guess_result: GuessResult::Correct,
                     }),
@@ -83,8 +83,8 @@ impl Game {
                 self.send_message_to_all_but(
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
-                        from: player.username.clone(),
-                        text: "guessed correctly!".to_string(),
+                        from: "Server".to_string(),
+                        text: format!("'{}' guessed correctly!", player.username.clone()),
                         guess_result: GuessResult::Correct,
                     }),
                     &from_id,
@@ -109,7 +109,7 @@ impl Game {
             GuessResult::AlmostCorrect => Player::send_message(
                 &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                     id: Uuid::new_v4().to_string(),
-                    from: player.username.clone(),
+                    from: "Server".to_string(),
                     text: "Your guess was almost correct, try again".to_string(),
                     guess_result: GuessResult::AlmostCorrect,
                 }),
