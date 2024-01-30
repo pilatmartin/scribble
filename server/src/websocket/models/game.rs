@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -93,7 +93,7 @@ impl Game {
                 self.correct_guessers.insert(from_id);
                 let p_count = self.players.len() as u64;
                 let g_count = self.correct_guessers.len() as u64;
-                let guesser_points = self.seconds_remaining() + p_count - 2 - g_count;
+                let guesser_points = self.seconds_remaining() + p_count - 1 - g_count;
                 self.increase_points_to_player_by_id(guesser_points, from_id);
 
                 self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
