@@ -89,14 +89,6 @@ impl Game {
                 let guesser_points = self.seconds_remaining() + p_count - 2 - g_count;
                 self.increase_points_to_player_by_id(guesser_points, from_id);
 
-                // TODO: Remove this
-                let players = self.compute_leaderboard();
-                println!("*****computed players:");
-                players
-                    .iter()
-                    .for_each(|p| println!("{}: {}", p.name, p.score));
-                // TODO: Until here
-
                 self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
                     LeaderboardUpdateMessage {
                         players: self.compute_leaderboard(),
@@ -189,14 +181,6 @@ impl Game {
 
         let drawer_points = DRAWER_MAX_POINTS as u64 * (g_count / (p_count - 1));
         self.increase_points_to_player_by_id(drawer_points, self.drawer_id.unwrap());
-
-        // TODO: Remove this
-        let players = self.compute_leaderboard();
-        println!("*****computed players:");
-        players
-            .iter()
-            .for_each(|p| println!("{}: {}", p.name, p.score));
-        // TODO: Until here
 
         self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
             LeaderboardUpdateMessage {
