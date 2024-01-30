@@ -8,6 +8,7 @@ pub struct Player {
     pub username: String,
     pub mailbox: Recipient<ServerToPlayerMessage>,
     pub drawing_counter: u8,
+    pub points: u64,
 }
 
 impl Player {
@@ -17,6 +18,7 @@ impl Player {
             username,
             mailbox,
             drawing_counter: 0,
+            points: 0,
         }
     }
 

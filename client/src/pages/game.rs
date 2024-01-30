@@ -142,6 +142,8 @@ pub fn GamePage() -> impl IntoView {
                 set_overlay_header.set(WAIT_FOR_DRAWER_TEXT.to_string());
                 set_overlay_buttons.set(Vec::new());
             }
+
+            set_overlay_shown.set(true);
         }
     });
 

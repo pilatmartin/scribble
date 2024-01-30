@@ -4,17 +4,17 @@ use serde::{Deserialize, Serialize};
 pub struct PlayerLeaderboardModel {
     pub id: String,
     pub name: String,
-    pub score: u32,
+    pub score: u64,
     pub position: u16,
 }
 
 impl PlayerLeaderboardModel {
-    pub fn new(id: String, name: String) -> Self {
+    pub fn new(id: String, name: String, score: u64, position: u16) -> Self {
         Self {
             id,
             name,
-            score: 0,
-            position: 1,
+            score,
+            position,
         }
     }
 }
