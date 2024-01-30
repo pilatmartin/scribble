@@ -38,7 +38,7 @@ pub fn Leaderboard() -> impl IntoView {
             <ul class="h-52 xl:h-[540px] overflow-y-auto">
                 <For
                     each=players
-                    key=|player| format!("{}_{}", &player.id, &player.score)
+                    key=|player| format!("{}_{}_{}", &player.position, &player.id, &player.score)
                     children=move |player| {
                         view! { <PlayerCard player=player my_id=my_id/> }
                     }
