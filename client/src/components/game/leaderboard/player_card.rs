@@ -15,8 +15,6 @@ pub fn PlayerCard(
         _ => "border-primary text-primary",
     };
 
-    create_effect(move |_| logging::log!("{}", player.position));
-
     view! {
         <li
             class=format!("flex gap-2 p-2 mb-2 border-2 rounded-lg last:mb-0 {}", style)
