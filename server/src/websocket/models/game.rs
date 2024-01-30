@@ -372,18 +372,19 @@ impl Game {
     }
 
     fn position_of(&self, player_id: Uuid) -> u16 {
-        let points: BTreeSet<u64> = self.players.iter().map(|p| p.points).collect();
         let player_points = match self.get_player_by_id(player_id) {
             Some(player) => player.points,
             None => 0,
         };
 
-        for p in points.iter().enumerate() {
-            if *p.1 == player_points {
-                return p.0 as u16 + 1;
-            }
-        }
-        1
+        let mut players = self.players.clone();
+        players.sort_by(|a, b| b.points.cmp(&a.points));
+
+        (players
+            .iter()
+            .position(|p| p.points == player_points)
+            .unwrap_or_default()
+            + 1) as u16
     }
 
     fn seconds_remaining(&self) -> u64 {
