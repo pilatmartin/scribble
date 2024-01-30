@@ -33,12 +33,12 @@ pub fn Leaderboard() -> impl IntoView {
     });
 
     view! {
-        <div class="xl:w-1/4 bg-white rounded-lg order-3 xl:order-1">
-            <h2 class="text-lg font-semibold text-center p-4">Leaderboard</h2>
+        <div class="order-3 bg-white rounded-lg xl:w-1/4 xl:order-1">
+            <h2 class="p-4 text-lg font-semibold text-center">Leaderboard</h2>
             <ul class="h-52 xl:h-[540px] overflow-y-auto">
                 <For
                     each=players
-                    key=|player| player.clone().id
+                    key=|player| format!("{}_{}", &player.id, &player.score)
                     children=move |player| {
                         view! { <PlayerCard player=player my_id=my_id/> }
                     }
