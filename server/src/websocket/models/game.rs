@@ -215,18 +215,7 @@ impl Game {
             .clone()
             .expect("Creator must be defined otherwise game does not exist.");
 
-        let players: Vec<_> = self
-            .players
-            .iter()
-            .map(|player| {
-                PlayerLeaderboardModel::new(
-                    player.id.to_string(),
-                    player.clone().username,
-                    player.points,
-                    self.position_of(player.id),
-                )
-            })
-            .collect();
+        let players: Vec<_> = self.compute_leaderboard();
 
         self.send_message_to_all_but(
             &ServerToPlayerMessage::GameEnded(GameEndedMessage {
@@ -349,7 +338,10 @@ impl Game {
     }
 
     pub fn compute_leaderboard(&self) -> Vec<PlayerLeaderboardModel> {
-        self.players
+        let mut players = self.players.clone();
+        players.sort_by(|a, b| b.points.cmp(&a.points));
+
+        players
             .iter()
             .map(|player| {
                 PlayerLeaderboardModel::new(
