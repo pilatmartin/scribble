@@ -36,14 +36,14 @@ pub fn Leaderboard() -> impl IntoView {
     });
 
     view! {
-        <div class="order-3 bg-white rounded-lg xl:w-1/4 xl:order-1">
-            <h2 class="p-4 text-lg font-semibold text-center">Leaderboard</h2>
-            <ul class="h-52 xl:h-[540px] overflow-y-auto">
+        <div class="flex-1 order-3 bg-white rounded-lg xl:max-w-xs xl:w-1/2 xl:order-1 xl:h-[664px] shadow-tile">
+            <h2 class="text-4xl text-center text-primary">Leaderboard</h2>
+            <ul class="p-2 overflow-y-auto xl:h-[620px]">
                 <For
                     each=players
                     key=|player| format!("{}_{}_{}", &player.position, &player.id, &player.score)
                     children=move |player| {
-                        view! { <PlayerCard player=player my_id=my_id/> }
+                        view! { <PlayerCard player=player my_id=Some(my_id)/> }
                     }
                 />
 

@@ -77,7 +77,7 @@ impl Game {
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
                         from: player.username.clone(),
-                        text: "guessed correctly!".to_string(),
+                        text: "Guessed correctly!".to_string(),
                         guess_result: GuessResult::Correct,
                     }),
                     &from_id,
@@ -103,7 +103,7 @@ impl Game {
                 &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                     id: Uuid::new_v4().to_string(),
                     from: player.username.clone(),
-                    text: "Your guess was almost correct, try again".to_string(),
+                    text: "Your guess was almost correct, try again!".to_string(),
                     guess_result: GuessResult::AlmostCorrect,
                 }),
                 &player.mailbox,

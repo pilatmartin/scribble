@@ -277,7 +277,7 @@ pub fn DrawingBoard() -> impl IntoView {
                 width=CANVAS_WIDTH
                 height=CANVAS_HEIGHT
                 class=("pointer-events-none", move || !canvas_enabled.get())
-                class="bg-white rounded-lg"
+                class="bg-white rounded-lg shadow-tile"
                 node_ref=canvas_ref
             ></canvas>
             <Show when=move || canvas_enabled.get()>

@@ -7,14 +7,18 @@
     src: url(JustMeAgainDownHere-Regular.ttf);
 }
 
-* {
+body {
     font-family: JustMeAgainDownHere;
     font-size: large;
 }
 
-.home-page {
+.page {
     background-image: url(sssplatter.svg);
     background-repeat: no-repeat;
     background-position: center;
     background-size: 95dvh;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }

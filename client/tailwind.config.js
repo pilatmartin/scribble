@@ -10,7 +10,17 @@ module.exports = {
     extend: {
       boxShadow: {
         "tile": "0 0 10px 0 rgba(0,0,0,0.25)",
-      }
+      },
+      colors: {
+        "gold": "#f7b801",
+        "silver": "#e0e0e0",
+        "bronze": "#b55b07",
+        "highlight": "#2883d720",
+      },
+      screens: {
+        "desktop": "1380px",
+        "3xl": "1800px",
+      },
     },
   },
   daisyui: {

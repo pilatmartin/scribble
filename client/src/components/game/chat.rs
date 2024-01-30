@@ -5,6 +5,7 @@ use common::models::messages::server_to_player::{EgressChatMessage, GuessResult}
 use leptos::*;
 use web_sys::SubmitEvent;
 
+use crate::components::icons::send::SendIcon;
 use crate::models::player::MessageColor;
 use crate::{
     constants::{PLAYER_MESSAGE_MAX_LENGTH, SIGNAL_ACCESS_ERROR, USERNAME_INPUT_ACCESS_ERROR},
@@ -108,15 +109,16 @@ pub fn Chat() -> impl IntoView {
     });
 
     view! {
-        <div class="order-2 bg-white rounded-lg xl:w-1/4 xl:order-3">
-            <ul id="message-list" class="h-52 xl:h-[560px] overflow-y-auto">
+        <div class="flex-1 order-2 w-full min-w-0 bg-white rounded-lg xl:max-w-xs xl:order-3 shadow-tile xl:h-[664px]">
+            <h2 class="text-4xl text-center text-primary">Chat</h2>
+            <ul id="message-list" class="overflow-y-auto h-52 xl:h-[560px]">
                 <For
                     each=move || messages.get().clone()
                     key=|message| message.id.clone()
                     children=move |message| {
                         let color = message.color.to_string();
                         view! {
-                            <li class="p-2" style=format!("color:{color}")>
+                            <li class="p-2 text-2xl" style=format!("color:{color}")>
                                 {message.name}
                                 :
                                 {message.message}
@@ -126,16 +128,16 @@ pub fn Chat() -> impl IntoView {
                 />
 
             </ul>
-            <form class="flex flex-col gap-2" on:submit=on_chat_submit>
+            <form class="flex gap-2 p-2 justify-evenly" on:submit=on_chat_submit>
                 <input
-                    class="w-full p-2 border-t rounded-b-lg rounded-bl-lg"
+                    class="box-border min-w-0 text-2xl border-2 shadow-lg grow focus-visible:shadow-xl input input-bordered focus-visible:outline-transparent border-accent focus-within:border-accent"
                     type="text"
                     node_ref=chat_input
-                    placeholder="Type your message"
+                    placeholder="Guess or Chat"
                     maxlength=PLAYER_MESSAGE_MAX_LENGTH
                 />
-                <button class="btn btn-primary mr-2 mb-2 ml-2 text-lg" type="submit">
-                    Send
+                <button class="text-lg btn btn-accent" type="submit">
+                    <SendIcon color="white".to_string()/>
                 </button>
             </form>
         </div>
