@@ -132,6 +132,13 @@ impl Game {
         self.started = true;
 
         self.clear_state();
+
+        self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
+            LeaderboardUpdateMessage {
+                players: self.compute_leaderboard(),
+            },
+        ));
+
         self.handle_start_turn();
     }
 
@@ -335,12 +342,12 @@ impl Game {
     fn clear_state(&mut self) {
         self.round = 1;
         self.current_word = None;
-        self.players
-            .iter_mut()
-            .for_each(|player| player.drawing_counter = 0);
+        self.players.iter_mut().for_each(|player| {
+            player.drawing_counter = 0;
+            player.points = 0;
+        });
         self.correct_guessers = HashSet::new();
         self.turn_start = None;
-        // TODO clear necessary stuff
     }
 
     pub fn compute_leaderboard(&self) -> Vec<PlayerLeaderboardModel> {
