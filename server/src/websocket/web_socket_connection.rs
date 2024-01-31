@@ -1,4 +1,4 @@
-use crate::constants::{CLIENT_TIMEOUT, HEARTBEAT_INTERVAL};
+use crate::constants::{CLIENT_TIMEOUT, DEFAULT_GAME_CODE, HEARTBEAT_INTERVAL};
 use crate::websocket::server::Server;
 use actix::dev::ContextFutureSpawner;
 use actix::{fut, ActorContext, ActorFuture, WrapFuture};
@@ -66,6 +66,9 @@ impl Actor for WebSocketConnection {
                 match res {
                     Ok(Ok(game_code)) => connection.game_code = game_code,
                     Ok(Err(reason)) => {
+                        // Do not send message to room if connection not successful
+                        connection.game_code = DEFAULT_GAME_CODE;
+
                         ctx.close(Some(reason));
                         ctx.stop()
                     }
@@ -77,11 +80,15 @@ impl Actor for WebSocketConnection {
     }
 
     fn stopping(&mut self, _: &mut Self::Context) -> Running {
-        self.server_addr.do_send(Disconnect {
-            player_id: self.player_id,
-            game_code: self.game_code,
-            username: self.username.clone(),
-        });
+        // Send message only if connection was successful
+        if self.game_code != DEFAULT_GAME_CODE {
+            self.server_addr.do_send(Disconnect {
+                player_id: self.player_id,
+                game_code: self.game_code,
+                username: self.username.clone(),
+            });
+        }
+
         Running::Stop
     }
 }

@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -28,6 +28,7 @@ pub struct Game {
     pub correct_guessers: HashSet<Uuid>,
     pub drawer_id: Option<Uuid>,
     pub turn_start: Option<Instant>,
+    pub started: bool,
 }
 
 impl Game {
@@ -41,10 +42,18 @@ impl Game {
             correct_guessers: HashSet::new(),
             drawer_id: None,
             turn_start: None,
+            started: false,
         }
     }
 
     pub fn handle_chat_message(&mut self, from_id: Uuid, message: IngressChatMessage) {
+        // Drawer is not able to write messages
+        if let Some(drawer_id) = self.drawer_id {
+            if drawer_id == from_id {
+                return;
+            }
+        }
+
         let Some(player) = self.get_player_by_id(from_id) else {
             return;
         };
@@ -55,7 +64,7 @@ impl Game {
                     Player::send_message(
                         &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                             id: Uuid::new_v4().to_string(),
-                            from: player.username.clone(),
+                            from: "Server".to_string(),
                             text: "You have already guessed correctly!".to_string(),
                             guess_result: GuessResult::Correct,
                         }),
@@ -67,7 +76,7 @@ impl Game {
                 Player::send_message(
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
-                        from: player.username.clone(),
+                        from: "Server".to_string(),
                         text: "Your guess is correct!".to_string(),
                         guess_result: GuessResult::Correct,
                     }),
@@ -76,8 +85,8 @@ impl Game {
                 self.send_message_to_all_but(
                     &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                         id: Uuid::new_v4().to_string(),
-                        from: player.username.clone(),
-                        text: "guessed correctly!".to_string(),
+                        from: "Server".to_string(),
+                        text: format!("'{}' guessed correctly!", player.username.clone()),
                         guess_result: GuessResult::Correct,
                     }),
                     &from_id,
@@ -86,7 +95,7 @@ impl Game {
                 self.correct_guessers.insert(from_id);
                 let p_count = self.players.len() as u64;
                 let g_count = self.correct_guessers.len() as u64;
-                let guesser_points = self.seconds_remaining() + p_count - 2 - g_count;
+                let guesser_points = self.seconds_remaining() + p_count - 1 - g_count;
                 self.increase_points_to_player_by_id(guesser_points, from_id);
 
                 self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
@@ -102,7 +111,7 @@ impl Game {
             GuessResult::AlmostCorrect => Player::send_message(
                 &ServerToPlayerMessage::EgressChat(EgressChatMessage {
                     id: Uuid::new_v4().to_string(),
-                    from: player.username.clone(),
+                    from: "Server".to_string(),
                     text: "Your guess was almost correct, try again".to_string(),
                     guess_result: GuessResult::AlmostCorrect,
                 }),
@@ -120,7 +129,16 @@ impl Game {
     }
 
     pub fn handle_start_game(&mut self) {
+        self.started = true;
+
         self.clear_state();
+
+        self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
+            LeaderboardUpdateMessage {
+                players: self.compute_leaderboard(),
+            },
+        ));
+
         self.handle_start_turn();
     }
 
@@ -202,24 +220,13 @@ impl Game {
         self.handle_start_turn();
     }
 
-    fn handle_game_end(&self) {
+    fn handle_game_end(&mut self) {
         let creator = self
             .creator
             .clone()
             .expect("Creator must be defined otherwise game does not exist.");
 
-        let players: Vec<_> = self
-            .players
-            .iter()
-            .map(|player| {
-                PlayerLeaderboardModel::new(
-                    player.id.to_string(),
-                    player.clone().username,
-                    player.points,
-                    self.position_of(player.id),
-                )
-            })
-            .collect();
+        let players: Vec<_> = self.compute_leaderboard();
 
         self.send_message_to_all_but(
             &ServerToPlayerMessage::GameEnded(GameEndedMessage {
@@ -236,6 +243,8 @@ impl Game {
             }),
             |player| player.id == creator.id,
         );
+
+        self.started = false;
     }
 
     pub fn send_message_to_all(&self, message: &ServerToPlayerMessage) {
@@ -333,16 +342,19 @@ impl Game {
     fn clear_state(&mut self) {
         self.round = 1;
         self.current_word = None;
-        self.players
-            .iter_mut()
-            .for_each(|player| player.drawing_counter = 0);
+        self.players.iter_mut().for_each(|player| {
+            player.drawing_counter = 0;
+            player.points = 0;
+        });
         self.correct_guessers = HashSet::new();
         self.turn_start = None;
-        // TODO clear necessary stuff
     }
 
     pub fn compute_leaderboard(&self) -> Vec<PlayerLeaderboardModel> {
-        self.players
+        let mut players = self.players.clone();
+        players.sort_by(|a, b| b.points.cmp(&a.points));
+
+        players
             .iter()
             .map(|player| {
                 PlayerLeaderboardModel::new(
@@ -387,5 +399,6 @@ impl Game {
 pub enum GameState {
     BeingCreated,
     Existing,
+    InProgress,
     NonExisting,
 }
