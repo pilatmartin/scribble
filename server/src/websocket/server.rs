@@ -65,7 +65,11 @@ impl Server {
     fn game_state(&self, game_code: u16) -> GameState {
         if game_code == DEFAULT_GAME_CODE {
             GameState::BeingCreated
-        } else if self.games.get(&game_code).is_some() {
+        } else if let Some(game) = self.games.get(&game_code) {
+            if game.started {
+                return GameState::InProgress;
+            }
+
             GameState::Existing
         } else {
             GameState::NonExisting
@@ -125,8 +129,13 @@ impl Handler<Connect> for Server {
             }
         } else if game_state == GameState::NonExisting {
             return Err(CloseReason {
-                code: CloseCode::Invalid,
+                code: CloseCode::Error,
                 description: Some(format!("Game with code {} does not exist.", msg.game_code)),
+            });
+        } else if game_state == GameState::InProgress {
+            return Err(CloseReason {
+                code: CloseCode::Invalid,
+                description: Some(format!("Game with code {} is in progress.", msg.game_code)),
             });
         }
 

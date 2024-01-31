@@ -17,10 +17,7 @@ pub fn Leaderboard() -> impl IntoView {
 
     create_effect(move |_| {
         if let Some(leaderboard_update_message) = leaderboard_update_message.get() {
-            let mut players = leaderboard_update_message.players;
-            players.sort_by(|a, b| b.score.cmp(&a.score));
-
-            set_players.set(players);
+            set_players.set(leaderboard_update_message.players);
         }
     });
 
