@@ -8,11 +8,11 @@ pub fn OverlayWrapper(
 ) -> impl IntoView {
     view! {
         <div
-            class="absolute z-50 flex flex-col items-center justify-around w-full h-full rounded-lg bg-gray-500/50"
+            class="absolute inset-0 z-50 flex flex-col items-center content-center justify-around rounded-md bg-gray-500/50"
             style:display=move || if shown() { "flex" } else { "none" }
         >
-            <div class="flex flex-col basis-1/4 justify-center">
-                <h1 class="text-3xl font-black">{header}</h1>
+            <div class="flex flex-col justify-center mt-10 basis-1/4">
+                <h1 class="text-6xl font-black text-center">{header}</h1>
             </div>
 
             <div class="flex flex-col basis-3/4">{children()}</div>

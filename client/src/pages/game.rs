@@ -189,13 +189,16 @@ pub fn GamePage() -> impl IntoView {
 
     view! {
         <Show when=show_game>
-            <div class="flex flex-col w-2/3 gap-1 mx-auto mt-5 min-w-fit">
-                <h1 class="mx-auto mb-5 text-4xl">Scribble - {game_code}</h1>
-                <GameHeader/>
-                <div class="flex flex-col justify-center gap-1 xl:flex-row">
+            <div class="flex flex-col gap-3 mx-auto xl:w-4/5 page min-w-fit">
+                <div class="absolute top-0 flex justify-between px-5 w-dvw">
+                    <h1 class="text-secondary text-9xl">Scribble</h1>
+                    <h1 class="text-accent before:content-['#'] text-9xl">{game_code}</h1>
+                </div>
+                <div class="flex flex-col justify-center w-[800px] xl:w-full gap-3 xl:flex-row mt-60 xl:mt-0">
                     <Leaderboard/>
 
-                    <div class="relative order-1 xl:order-2">
+                    <div class="relative order-1 xl:order-2 basis-[600px]">
+                        <GameHeader/>
                         <OverlayWrapper shown=overlay_shown header=overlay_header>
                             <Show when=move || { !overlay_leaderboard.get().is_empty() }>
                                 <OverlayLeaderboard players=overlay_leaderboard.get()/>
@@ -206,7 +209,6 @@ pub fn GamePage() -> impl IntoView {
                         </OverlayWrapper>
                         <DrawingBoard/>
                     </div>
-
                     <Chat/>
                 </div>
             </div>

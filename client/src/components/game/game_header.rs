@@ -129,21 +129,23 @@ pub fn GameHeader() -> impl IntoView {
     });
 
     view! {
-        <div class="flex justify-between bg-white rounded-lg p-2 font-semibold">
+        <div class="flex justify-between p-2 mb-3 text-3xl font-semibold bg-white rounded-lg shadow-tile">
             <Show
                 when=move || turn_data.get().drawing
                 fallback=move || {
                     view! {
-                        <p>Round {turn_data.get().round}</p>
+                        <p>
+                            Round <span class="before:content-['#']">{turn_data.get().round}</span>
+                        </p>
                         <p>Guess: {hint.get()}</p>
-                        <p>Time: {turn_timer()}</p>
+                        <p class="w-28 text-end">Time: {turn_timer()}</p>
                     }
                 }
             >
 
                 <p>Round {turn_data.get().round}</p>
                 <p>Draw: {turn_data.get().word}</p>
-                <p>Time: {turn_timer()}</p>
+                <p class="w-28 text-end">Time: {turn_timer()}</p>
             </Show>
         </div>
     }
