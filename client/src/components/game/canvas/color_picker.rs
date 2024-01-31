@@ -29,9 +29,9 @@ where
     let brush_sizes = [40, 32, 24, 16, 8];
 
     view! {
-        <div class="flex justify-between mt-1">
+        <div class="flex items-center justify-between p-2 mt-3 rounded-md shadow-tile bg-base-100">
             <div
-                class="w-20 h-10 rounded-sm cursor-pointer hover:opacity-75"
+                class="w-16 h-8 rounded-sm cursor-pointer hover:opacity-75"
                 style:background-color=move || brush_color_getter.get()
             ></div>
             <div class="flex gap-1">
@@ -42,8 +42,8 @@ where
                         let color_clone = color.clone();
                         view! {
                             <button
-                                class="w-10 h-10 rounded-sm cursor-pointer hover:opacity-75 active:animate-ping"
-                                style:background-color=&color
+                                class="w-8 h-8 rounded-sm cursor-pointer hover:opacity-75 active:animate-ping"
+                                style:background-color=color.clone()
                                 on:click=move |_| brush_color_setter.set(color_clone.clone())
                             ></button>
                         }
@@ -51,7 +51,7 @@ where
                 />
 
             </div>
-            <div class="flex gap-1">
+            <div class="flex gap-3">
                 <For
                     each=move || brush_sizes
                     key=|brush_size| brush_size.to_string()
