@@ -62,7 +62,7 @@ impl WebSocketConnection {
 
     fn handle_server_message(server_message_json: String) {
         let server_message: ServerToPlayerMessage =
-            serde_json::from_str(&server_message_json).expect("Could not deserialize message"); // TODO: Improve error handling
+            serde_json::from_str(&server_message_json).expect("Could not deserialize message");
 
         let (_, game_create_setter) =
             use_context::<GameCreatedMessageSignal>().expect(SIGNAL_ACCESS_ERROR);
@@ -118,11 +118,17 @@ impl WebSocketConnection {
 
     pub async fn send_message(&mut self, player_message: PlayerToServerMessage) {
         let player_message_json =
-            serde_json::to_string(&player_message).expect("Could not deserialize message"); // TODO: Improve error handling
+            serde_json::to_string(&player_message).expect("Could not deserialize message");
 
-        self.writer
-            .send(Message::Text(player_message_json))
-            .await
-            .unwrap();
+        let res = self.writer.send(Message::Text(player_message_json)).await;
+
+        if res.is_err() {
+            let (_, notification_setter) =
+                use_context::<NotificationSignal>().expect(SIGNAL_ACCESS_ERROR);
+            notification_setter(Some(Notification {
+                message: "Cannot send the message to server".to_string(),
+                notification_type: NotificationType::Error,
+            }));
+        }
     }
 }

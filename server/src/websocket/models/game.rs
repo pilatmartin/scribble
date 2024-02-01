@@ -146,41 +146,46 @@ impl Game {
         let words = self.pick_words();
         let drawer = self.pick_drawer();
         drawer.drawing_counter += 1;
+        let drawer_id = drawer.id;
 
         Player::send_message(
             &ServerToPlayerMessage::PickWord(PickWordMessage { words: Some(words) }),
             &drawer.mailbox,
         );
 
-        self.drawer_id = Some(drawer.id);
-        self.turn_start = Some(Instant::now());
-
         self.send_message_to_all_but(
             &ServerToPlayerMessage::PickWord(PickWordMessage { words: None }),
-            &self.drawer_id.unwrap(),
+            &drawer_id,
         );
+
+        self.drawer_id = Some(drawer_id);
     }
 
     pub fn handle_word_picked(&mut self, message: WordPickedMessage) {
         self.current_word = Some(message.clone().word);
 
-        self.send_message_to_matching(
-            &ServerToPlayerMessage::TurnStart(TurnStartMessage {
-                word: message.clone().word,
-                drawing: true,
-                round: self.round,
-            }),
-            |player| player.id == self.drawer_id.unwrap(),
-        );
-
-        self.send_message_to_all_but(
-            &ServerToPlayerMessage::TurnStart(TurnStartMessage {
-                word: message.word,
-                drawing: false,
-                round: self.round,
-            }),
-            &self.drawer_id.unwrap(),
-        );
+        if let Some(drawer_id) = self.drawer_id {
+            self.send_message_to_matching(
+                &ServerToPlayerMessage::TurnStart(TurnStartMessage {
+                    word: message.clone().word,
+                    drawing: true,
+                    round: self.round,
+                }),
+                |player| player.id == drawer_id,
+            );
+            self.send_message_to_all_but(
+                &ServerToPlayerMessage::TurnStart(TurnStartMessage {
+                    word: message.word,
+                    drawing: false,
+                    round: self.round,
+                }),
+                &drawer_id,
+            );
+            self.turn_start = Some(Instant::now());
+        } else {
+            // The drawer is not set, try to set the next one
+            self.handle_start_turn();
+        }
     }
 
     pub fn handle_end_turn(&mut self) {
@@ -196,9 +201,14 @@ impl Game {
         // Calculate drawer points before state reset
         let p_count = self.players.len() as u64;
         let g_count = self.correct_guessers.len() as u64;
-
-        let drawer_points = DRAWER_MAX_POINTS as u64 * (g_count / (p_count - 1));
-        self.increase_points_to_player_by_id(drawer_points, self.drawer_id.unwrap());
+        let drawer_points = if p_count == 1 {
+            0
+        } else {
+            DRAWER_MAX_POINTS as u64 * (g_count / (p_count - 1))
+        };
+        if let Some(drawer_id) = self.drawer_id {
+            self.increase_points_to_player_by_id(drawer_points, drawer_id);
+        }
 
         self.send_message_to_all(&ServerToPlayerMessage::LeaderboardUpdate(
             LeaderboardUpdateMessage {
@@ -273,7 +283,7 @@ impl Game {
             .iter_mut()
             .filter(|player| player.drawing_counter == self.round - 1)
             .choose(&mut rand::thread_rng())
-            .unwrap() // TODO: Remove unwrap
+            .expect("Cannot pick any drawer, everyone left")
     }
 
     fn guess_state(&self, guessed_word: &str) -> GuessResult {
@@ -309,11 +319,11 @@ impl Game {
     }
 
     fn increase_points_to_player_by_id(&mut self, points_to_add: u64, player_id: Uuid) {
-        self.players
+        let _ = self
+            .players
             .iter_mut()
             .find(|player| player.id == player_id)
-            .unwrap()
-            .points += points_to_add;
+            .map(|p| p.points += points_to_add);
     }
 
     fn pick_words(&mut self) -> Vec<String> {
@@ -384,13 +394,9 @@ impl Game {
     }
 
     fn seconds_remaining(&self) -> u64 {
-        let seconds_since_start = Instant::now()
-            .duration_since(self.turn_start.unwrap())
-            .as_secs();
-        if seconds_since_start > DRAWER_MAX_POINTS as u64 {
-            0
-        } else {
-            DRAWER_MAX_POINTS as u64 - seconds_since_start
+        match self.turn_start {
+            Some(turn_start) => 90 - Instant::now().duration_since(turn_start).as_secs(),
+            None => 0,
         }
     }
 }
