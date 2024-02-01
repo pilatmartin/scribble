@@ -127,7 +127,10 @@ pub fn Chat() -> impl IntoView {
 
     create_effect(move |_| {
         messages.get();
-        let message_list = document().get_element_by_id("message-list").unwrap();
+        let element_id = "message-list";
+        let message_list = document()
+            .get_element_by_id(element_id)
+            .expect("No element with id={element_id} found");
         message_list.set_scroll_top(message_list.scroll_height());
     });
 

@@ -115,7 +115,7 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for WebSocketConnecti
                     player_id: self.player_id,
                     game_code: self.game_code,
                     player_message: serde_json::from_str(&player_message_str)
-                        .expect("Could not deserialize message"), // TODO: Improve error handling
+                        .expect("Could not deserialize message"),
                 })
             }
             Err(e) => std::panic::panic_any(format!("Websocket error: {}", e)),
