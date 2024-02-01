@@ -17,7 +17,7 @@ body {
     background-repeat: no-repeat;
     background-position: center;
     background-size: 95dvh;
-    height: 100dvh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
