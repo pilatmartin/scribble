@@ -16,8 +16,8 @@ body {
     background-image: url(sssplatter.svg);
     background-repeat: no-repeat;
     background-position: center;
-    background-size: 95dvh;
-    height: 100dvh;
+    background-size: contain;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;

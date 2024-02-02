@@ -143,7 +143,7 @@ pub fn GameHeader() -> impl IntoView {
                 }
             >
 
-                <p>Round {turn_data.get().round}</p>
+                <p>Round <span class="before:content-['#']">{turn_data.get().round}</span></p>
                 <p>Draw: {turn_data.get().word}</p>
                 <p class="w-28 text-end">Time: {turn_timer()}</p>
             </Show>

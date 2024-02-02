@@ -190,11 +190,11 @@ pub fn GamePage() -> impl IntoView {
     view! {
         <Show when=show_game>
             <div class="flex flex-col gap-3 mx-auto xl:w-4/5 page min-w-fit">
-                <div class="absolute top-0 flex justify-between px-5 w-dvw">
-                    <h1 class="text-secondary text-9xl">Scribble</h1>
-                    <h1 class="text-accent before:content-['#'] text-9xl">{game_code}</h1>
+                <div class="absolute top-0 flex justify-between w-full px-5">
+                    <h1 class="text-secondary text-[10vh]">Scribble</h1>
+                    <h1 class="text-accent before:content-['#'] text-[10vh]">{game_code}</h1>
                 </div>
-                <div class="flex flex-col justify-center w-[800px] xl:w-full gap-3 xl:flex-row mt-60 xl:mt-0">
+                <div class="flex flex-col justify-center w-[800px] xl:w-full gap-3 xl:flex-row mt-[15vh] xl:mt-[5vh]">
                     <Leaderboard/>
 
                     <div class="relative order-1 xl:order-2 basis-[600px]">
