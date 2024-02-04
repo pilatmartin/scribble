@@ -1,6 +1,9 @@
+use dotenvy;
 use futures::{stream::SplitSink, SinkExt, StreamExt};
 use leptos::{logging, spawn_local, use_context};
+use log::warn;
 use reqwasm::websocket::{events::CloseEvent, futures::WebSocket, Message, WebSocketError};
+use std::env;
 
 use crate::{
     constants::SIGNAL_ACCESS_ERROR,
@@ -28,14 +31,19 @@ impl Default for WebSocketConnection {
 
 impl WebSocketConnection {
     pub fn new(game_code: Option<String>, username: String) -> WebSocketConnection {
+        if let Err(e) = dotenvy::dotenv() {
+            warn!("failed loading .env file: {e}")
+        };
+        let server_url = parse_server_url();
         let url = if let Some(game_code) = game_code {
             format!(
-                "ws://127.0.0.1:8000/game/join?username={}&game_code={}",
+                "{server_url}/game/join?username={}&game_code={}",
                 username, game_code
             )
         } else {
-            format!("ws://127.0.0.1:8000/game/create?username={}", username)
+            format!("{server_url}/game/create?username={}", username)
         };
+        println!("***** url of the server is: {}", url);
 
         let Ok(socket) = WebSocket::open(&url) else {
             logging::error!("Unable to connect.");
@@ -131,4 +139,8 @@ impl WebSocketConnection {
             }));
         }
     }
+}
+
+fn parse_server_url() -> String {
+    env::var("SERVER_URL").unwrap_or("ws://127.0.0.1:8000".to_string())
 }
